@@ -160,7 +160,7 @@ export const RegisterPage: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+          <label className="block text-sm font-semibold text-ink mb-1.5">
             Program Studi
           </label>
           <select

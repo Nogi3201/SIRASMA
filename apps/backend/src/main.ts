@@ -1,6 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
 import { getAllowedOrigins } from './config/security.config.js';
@@ -42,8 +43,53 @@ async function bootstrap() {
   );
 
   const port = process.env.BACKEND_PORT ?? 3000;
+
+  const isSwaggerEnabled =
+    configService.get<string>('NODE_ENV') !== 'production' ||
+    configService.get<string>('ENABLE_SWAGGER') === 'true';
+
+  if (isSwaggerEnabled) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('SIRASMA API')
+      .setDescription(
+        'Dokumentasi REST API Sistem Informasi Reservasi Asrama ULBI (SIRASMA)',
+      )
+      .setVersion('0.1.0')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Masukkan JWT access token dari endpoint POST /api/auth/login',
+        },
+        'bearer',
+      )
+      .addApiKey(
+        {
+          type: 'apiKey',
+          in: 'header',
+          name: 'x-csrf-token',
+          description: 'Token CSRF dari GET /api/auth/csrf (wajib pada endpoint mutasi dengan CsrfGuard)',
+        },
+        'csrf-token',
+      )
+      .build();
+
+    const documentFactory = () => SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('docs', app, documentFactory, {
+      useGlobalPrefix: true,
+      customSiteTitle: 'SIRASMA API Docs',
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
+    });
+  }
+
   await app.listen(port);
 
   console.log(`Backend running on http://localhost:${port}/api`);
+  if (isSwaggerEnabled) {
+    console.log(`Swagger UI running on http://localhost:${port}/api/docs`);
+  }
 }
 await bootstrap();

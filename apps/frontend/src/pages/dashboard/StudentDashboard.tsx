@@ -176,7 +176,7 @@ export const StudentDashboard: React.FC = () => {
         <Rise><div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-brand-700 to-brand-900 text-white shadow-pop">
           <HeroPhoto />
           <div className="absolute inset-0 bg-gradient-to-r from-brand-900/95 via-brand-800/80 to-brand-900/40" />
-          <div className="animate-float pointer-events-none absolute -right-10 -top-10 size-56 rounded-full bg-accent-500/30 blur-3xl" />
+          <div className="pointer-events-none absolute -right-10 -top-10 size-56 rounded-full bg-accent-500/20 blur-3xl" />
           <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.3fr_1fr] lg:items-center">
             <div>
               <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[.14em] text-orange-100 ring-1 ring-white/20"><Sparkles className="size-3.5" />Selamat datang</p>

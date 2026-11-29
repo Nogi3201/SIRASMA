@@ -120,7 +120,7 @@ export const Modal: React.FC<{ title: string; description?: string; onClose: () 
 };
 
 /* ── Table + pagination ── */
-export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({ className, ...p }) => <th className={cx('px-5 py-3 text-xs font-semibold uppercase tracking-wide text-muted', className)} {...p} />;
+export const Th: React.FC<React.ThHTMLAttributes<HTMLTableCellElement>> = ({ className, ...p }) => <th className={cx('px-5 py-3 text-xs font-semibold text-muted', className)} {...p} />;
 export const Td: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> = ({ className, ...p }) => <td className={cx('px-5 py-4 text-sm', className)} {...p} />;
 
 export const Pagination: React.FC<{ page: number; pageCount: number; total: number; onChange: (p: number) => void }> = ({ page, pageCount, total, onChange }) => (

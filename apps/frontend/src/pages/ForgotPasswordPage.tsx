@@ -76,7 +76,7 @@ export const ForgotPasswordPage: React.FC = () => {
           />
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-2">
+            <label className="block text-sm font-semibold text-ink mb-2">
               Saluran Pengiriman OTP
             </label>
             <div className="grid grid-cols-2 gap-3">

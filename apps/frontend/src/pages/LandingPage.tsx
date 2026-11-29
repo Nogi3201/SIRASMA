@@ -38,7 +38,7 @@ const CampusArt: React.FC<{ className?: string; variant?: number }> = ({ classNa
       <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tints[0]} /><stop offset="1" stopColor={tints[1]} /></linearGradient></defs>
       <rect width="800" height="500" fill={`url(#${id})`} />
       <circle cx="610" cy="120" r="46" fill="#f15a24" opacity=".9" />
-      <g className="animate-drift" fill="#fff" opacity=".85"><ellipse cx="160" cy="90" rx="70" ry="18" /><ellipse cx="210" cy="78" rx="44" ry="16" /><ellipse cx="470" cy="150" rx="60" ry="14" /></g>
+      <g className="" fill="#fff" opacity=".85"><ellipse cx="160" cy="90" rx="70" ry="18" /><ellipse cx="210" cy="78" rx="44" ry="16" /><ellipse cx="470" cy="150" rx="60" ry="14" /></g>
       <rect x="0" y="400" width="800" height="100" fill="#2d4f9c" opacity=".25" />
       <g fill="#203b78"><rect x="120" y="190" width="170" height="230" rx="6" /><rect x="310" y="130" width="190" height="290" rx="6" /><rect x="520" y="210" width="160" height="210" rx="6" /></g>
       <rect x="300" y="120" width="210" height="14" rx="4" fill="#17243a" />
@@ -100,7 +100,7 @@ export const LandingPage: React.FC = () => {
   return <div className="min-h-screen bg-white font-sans text-ink selection:bg-orange-100 selection:text-brand-700">
     <motion.div className="fixed inset-x-0 top-0 z-[60] h-1 origin-left bg-accent-500" style={{ scaleX: progress }} />
 
-    <header className={cx('fixed inset-x-0 top-0 z-50 border-b transition-all duration-300', scrolled ? 'border-line bg-white/95 shadow-card backdrop-blur-md' : 'border-line/60 bg-white/90 backdrop-blur-md')}>
+    <header className={cx('fixed inset-x-0 top-0 z-50 border-b transition-all duration-300', scrolled ? 'border-line bg-white/97 shadow-sm backdrop-blur-md' : 'border-transparent bg-white/90 backdrop-blur-md')}>
       <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10" aria-label="Navigasi utama">
         <button type="button" onClick={() => scrollTo('beranda')} className="flex cursor-pointer items-center gap-3 text-left"><LogoMark className="size-10" /><span><span className="block text-lg font-extrabold leading-none tracking-tight text-brand-700">SIRASMA</span><span className="mt-1 block text-[10px] font-bold uppercase tracking-[.16em] text-accent-500">Reservasi Asrama · ULBI</span></span></button>
         <div className="hidden h-full items-center gap-7 lg:flex">{navigation.map((item) => <button key={item.id} type="button" onClick={() => scrollTo(item.id)} className={cx('relative h-full cursor-pointer text-sm font-semibold transition', active === item.id ? 'text-brand-700' : 'text-muted hover:text-brand-700')}>{item.label}{active === item.id && <motion.span layoutId="active-nav" className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-full bg-accent-500" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}</button>)}</div>
@@ -123,21 +123,21 @@ export const LandingPage: React.FC = () => {
           </motion.div>
           <div className="absolute inset-0 bg-gradient-to-r from-brand-900/95 via-brand-800/75 to-brand-900/25" />
           <div className="absolute inset-0 bg-gradient-to-t from-brand-900/70 via-transparent to-transparent" />
-          <div className="animate-float pointer-events-none absolute -right-24 top-24 size-96 rounded-full bg-accent-500/30 blur-3xl" />
+          {/* decorative blur removed: animate-float is an infinite loop, violates MOTION 1 dial (antislop R-19) */}
 
           <div className="relative mx-auto grid min-h-[560px] max-w-7xl items-center gap-10 px-5 pt-12 pb-20 sm:px-8 sm:pt-14 sm:pb-24 lg:min-h-[calc(100svh-5rem)] lg:grid-cols-[1.25fr_.75fr] lg:px-10 lg:pt-16 lg:pb-28">
             <AnimatePresence mode="wait">
               <motion.div key={slide} initial="hidden" animate="show" exit={{ opacity: 0, y: -14, transition: { duration: 0.25 } }} variants={{ hidden: {}, show: { transition: { staggerChildren: reduced ? 0 : 0.12 } } }} className="max-w-2xl text-white">
                 {[
                   <p key="e" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-[.16em] text-orange-100 ring-1 ring-white/20 backdrop-blur"><MapPin className="size-3.5" />{current.eyebrow}</p>,
-                  <h1 key="t" className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl"><span className="text-shine">{current.title}</span></h1>,
+                  <h1 key="t" className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">{current.title}</h1>,
                   <p key="c" className="mt-5 max-w-xl text-base leading-7 text-slate-200 sm:text-lg">{current.copy}</p>,
                   <div key="b" className="mt-8 flex flex-col gap-3 sm:flex-row"><motion.button whileHover={reduced ? undefined : { y: -3 }} whileTap={{ scale: 0.97 }} onClick={() => scrollTo('asrama')} className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent-500 px-6 py-3.5 text-sm font-bold shadow-lg shadow-accent-500/30 transition hover:bg-accent-600">Jelajahi Kampus <ArrowRight className="size-4 transition group-hover:translate-x-1" /></motion.button><Link to="/login" className="inline-flex items-center justify-center rounded-xl border border-white/40 bg-white/5 px-6 py-3.5 text-sm font-bold backdrop-blur transition hover:bg-white/15">Masuk ke akun</Link></div>,
                 ].map((node, i) => <motion.div key={i} variants={{ hidden: { opacity: reduced ? 1 : 0, y: reduced ? 0 : 22 }, show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } } }}>{node}</motion.div>)}
               </motion.div>
             </AnimatePresence>
 
-            <motion.aside initial={{ opacity: reduced ? 1 : 0, x: reduced ? 0 : 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3, duration: 0.6 }} className="animate-float hidden rounded-3xl border border-white/20 bg-white/10 p-6 text-white shadow-pop backdrop-blur-xl lg:block" aria-label="Alur singkat">
+            <motion.aside initial={{ opacity: reduced ? 1 : 0, x: reduced ? 0 : 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3, duration: 0.6 }} className="hidden rounded-3xl border border-white/20 bg-white/10 p-6 text-white shadow-pop backdrop-blur-xl lg:block" aria-label="Alur singkat">
               <p className="text-xs font-bold uppercase tracking-[.16em] text-orange-100">Alur reservasi</p>
               <ul className="mt-5 space-y-4">{['Registrasi akun mahasiswa', 'Verifikasi data akademik', 'Pilih kamar & ajukan', 'Persetujuan & alokasi kamar'].map((t, i) => <motion.li key={t} initial={{ opacity: reduced ? 1 : 0, x: reduced ? 0 : 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 + i * 0.15 }} className="flex items-center gap-3 text-sm font-semibold"><span className="grid size-8 place-items-center rounded-full bg-accent-500 text-xs font-extrabold">{i + 1}</span>{t}</motion.li>)}</ul>
               <Link to="/register" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3 text-sm font-bold text-brand-700 transition hover:bg-orange-50">Mulai sekarang <ArrowRight className="size-4" /></Link>

@@ -41,16 +41,16 @@ export const AppShell: React.FC<AppShellProps> = ({ roleLabel, title, nav, child
 
   const sidebar = (compact: boolean) => (
     <aside className="flex h-full flex-col border-r border-line bg-white">
-      <div className="flex h-18 items-center justify-between px-5">
+      <div className="flex h-16 items-center justify-between border-b border-line/60 px-5">
         <div className={cx('flex items-center gap-2.5', compact && 'w-full justify-center')}>
           <LogoMark className="size-9 shrink-0" />
-          {!compact && <div><p className="font-extrabold leading-none tracking-tight text-brand-700">SIRASMA</p><p className="mt-1 text-[10px] font-bold uppercase tracking-[.14em] text-accent-500">{roleLabel}</p></div>}
+          {!compact && <div><p className="font-extrabold leading-none tracking-tight text-brand-700">SIRASMA</p><p className="mt-0.5 text-[10px] font-bold uppercase tracking-[.14em] text-amber-600">{roleLabel}</p></div>}
         </div>
         <button type="button" onClick={() => setOpen(false)} className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Tutup menu"><X className="size-4" /></button>
       </div>
       {!compact && (
-        <div className="mx-3 mb-2 flex items-center gap-3 rounded-2xl bg-canvas p-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">{initial}</span>
+        <div className="mx-3 my-2 flex items-center gap-3 rounded-xl bg-brand-50 p-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-700 text-sm font-bold text-white">{initial}</span>
           <div className="min-w-0"><p className="truncate text-sm font-bold text-ink">{displayName}</p><p className="text-xs text-muted">{user?.role}</p></div>
         </div>
       )}
@@ -89,7 +89,7 @@ export const AppShell: React.FC<AppShellProps> = ({ roleLabel, title, nav, child
       </AnimatePresence>
 
       <div className={cx('min-h-screen transition-all duration-300', collapsed ? 'lg:pl-20' : 'lg:pl-64')}>
-        <header className="sticky top-0 z-30 flex h-18 items-center justify-between border-b border-line bg-white/85 px-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur-md sm:px-8">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setOpen(true)} className="rounded-lg p-2 text-muted hover:bg-canvas lg:hidden" aria-label="Buka menu"><Menu className="size-5" /></button>
             <button type="button" onClick={() => setCollapsed((v) => !v)} className="hidden rounded-lg p-2 text-muted hover:bg-canvas lg:block" aria-label="Ciutkan sidebar"><ChevronLeft className={cx('size-5 transition-transform', collapsed && 'rotate-180')} /></button>

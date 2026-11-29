@@ -10,15 +10,17 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CsrfGuard } from '../auth/guards/csrf.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { CreateInvoiceDto, PaymentFilterDto } from './dto.js';
+import { CreateInvoiceDto, MidtransNotificationDto, PaymentFilterDto } from './dto.js';
 import { PaymentsService } from './payments.service.js';
 
+@ApiTags('Payments')
 @Controller('payments')
 export class PaymentsController {
   private readonly logger = new Logger(PaymentsController.name);
@@ -31,6 +33,8 @@ export class PaymentsController {
    * Keamanan dijamin via verifikasi HMAC SHA-512 signature_key.
    */
   @Post('notification')
+  @ApiOperation({ summary: 'Webhook notifikasi dari Midtrans (publik, verifikasi HMAC SHA-512)' })
+  @ApiBody({ type: MidtransNotificationDto })
   @HttpCode(HttpStatus.OK)
   handleNotification(@Body() body: any) {
     this.logger.log(`[Midtrans Controller] Webhook notification received for order: ${body?.order_id}`);
@@ -42,6 +46,7 @@ export class PaymentsController {
    * Digunakan oleh USER setelah menyelesaikan Snap, atau STAFF/ADMIN saat memeriksa status.
    */
   @Post('invoices/:id/sync')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
   syncInvoice(
@@ -57,6 +62,8 @@ export class PaymentsController {
    * Mahasiswa menerbitkan atau mengambil invoice untuk reservasi mereka.
    */
   @Post('invoices')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
   @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
   createInvoice(@CurrentUser('sub') userId: string, @Body() dto: CreateInvoiceDto) {
@@ -67,6 +74,7 @@ export class PaymentsController {
    * Mahasiswa melihat daftar seluruh tagihan mereka.
    */
   @Get('invoices/my')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(user_role.USER)
   myInvoices(@CurrentUser('sub') userId: string) {
@@ -77,6 +85,7 @@ export class PaymentsController {
    * Melihat detail satu invoice.
    */
   @Get('invoices/:id')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
   getInvoice(
@@ -91,6 +100,8 @@ export class PaymentsController {
    * Membuat Midtrans Snap Token untuk invoice tertentu.
    */
   @Post('invoices/:id/snap-token')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
   @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
   @Roles(user_role.USER)
   createSnapToken(@Param('id') id: string, @CurrentUser('sub') userId: string) {
@@ -101,6 +112,7 @@ export class PaymentsController {
    * Ringkasan analitik pembayaran untuk staf dan admin.
    */
   @Get('admin/summary')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(user_role.ADMIN, user_role.STAFF)
   adminSummary() {
@@ -111,6 +123,7 @@ export class PaymentsController {
    * Daftar pembayaran dan tagihan untuk staf dan admin.
    */
   @Get('admin/list')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(user_role.ADMIN, user_role.STAFF)
   adminList(@Query() query: PaymentFilterDto) {

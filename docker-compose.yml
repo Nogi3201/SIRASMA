@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: sirasma-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: sirasma_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - sirasma_pgdata:/var/lib/postgresql/data
+
+volumes:
+  sirasma_pgdata:
