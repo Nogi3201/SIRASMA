@@ -487,7 +487,7 @@ export const StaffDashboard: React.FC = () => {
                           <Td><StatusBadge status={item.status} /></Td>
                           <Td><div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                             <Button variant="secondary" size="sm" onClick={() => setSelected(item)}>Detail</Button>
-                            {item.status === 'SUBMITTED' && <><Button variant="success" size="sm" disabled={working === item.id} onClick={() => approve(item)}>Setujui</Button><Button variant="danger" size="sm" disabled={working === item.id} onClick={() => { setRejecting(item); setRejectionReason(''); }}>Tolak</Button></>}
+                            {WAITING.includes(item.status) && <><Button variant="success" size="sm" disabled={working === item.id} onClick={() => approve(item)}>Setujui</Button><Button variant="danger" size="sm" disabled={working === item.id} onClick={() => { setRejecting(item); setRejectionReason(''); }}>Tolak</Button></>}
                           </div></Td>
                         </motion.tr>
                       ))}
@@ -546,7 +546,7 @@ export const StaffDashboard: React.FC = () => {
                 )) : <p className="text-sm text-muted">Belum ada riwayat.</p>}
               </ol>
             </div>
-            {selected.status === 'SUBMITTED' && <div className="flex gap-3 border-t border-line pt-5"><Button variant="success" className="flex-1" disabled={working === selected.id} onClick={() => approve(selected)}>Setujui</Button><Button variant="danger" className="flex-1" disabled={working === selected.id} onClick={() => { setRejecting(selected); setRejectionReason(''); }}>Tolak</Button></div>}
+            {WAITING.includes(selected.status) && <div className="flex gap-3 border-t border-line pt-5"><Button variant="success" className="flex-1" disabled={working === selected.id} onClick={() => approve(selected)}>Setujui</Button><Button variant="danger" className="flex-1" disabled={working === selected.id} onClick={() => { setRejecting(selected); setRejectionReason(''); }}>Tolak</Button></div>}
           </div>
         )}
       </Drawer>
@@ -560,6 +560,7 @@ export const StaffDashboard: React.FC = () => {
           labelledBy="approve-res-title"
         >
           <div className="space-y-4">
+            {staffError && <Alert tone="error">{staffError}</Alert>}
             <div className="rounded-xl border border-line bg-canvas p-4 text-xs text-muted">
               <p className="font-semibold text-ink text-sm">
                 {approvingReservation.student_profiles?.full_name ?? 'Mahasiswa'}
@@ -600,6 +601,7 @@ export const StaffDashboard: React.FC = () => {
           labelledBy="approve-doc-title"
         >
           <div className="space-y-4">
+            {staffError && <Alert tone="error">{staffError}</Alert>}
             <div className="rounded-xl border border-line bg-canvas p-4 text-xs text-muted">
               <p className="font-semibold text-ink text-sm">
                 {approvingDoc.users_student_documents_user_idTousers?.student_profiles?.full_name ?? 'Mahasiswa'}

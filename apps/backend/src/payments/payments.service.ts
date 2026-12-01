@@ -47,9 +47,9 @@ export class PaymentsService {
     const clientKey = (process.env.MIDTRANS_CLIENT_KEY || '').trim().replace(/^["']|["']$/g, '');
     const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true';
 
-    if (!serverKey) {
+    if (!serverKey || serverKey.includes('your_server_key_here')) {
       throw new BadRequestException(
-        'MIDTRANS_SERVER_KEY belum diatur pada backend. Silakan lengkapi konfigurasi .env backend.',
+        'MIDTRANS_SERVER_KEY di .env masih menggunakan nilai contoh (placeholder). Isi dengan Server Key Midtrans Sandbox asli di .env, atau gunakan metode Transfer Bank Manual.',
       );
     }
 

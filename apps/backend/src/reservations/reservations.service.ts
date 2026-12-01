@@ -24,12 +24,14 @@ const transitions: Partial<Record<reservation_status, reservation_status[]>> = {
     reservation_status.PENDING_DOCUMENTS,
     reservation_status.PENDING_PAYMENT,
     reservation_status.WAITING_LIST,
+    reservation_status.ALLOCATED,
     reservation_status.CANCELLED,
   ],
   [reservation_status.PENDING_ACADEMIC_VERIFICATION]: [
     reservation_status.PENDING_DOCUMENTS,
     reservation_status.PENDING_PAYMENT,
     reservation_status.WAITING_LIST,
+    reservation_status.ALLOCATED,
     reservation_status.CANCELLED,
   ],
   [reservation_status.PENDING_DOCUMENTS]: [

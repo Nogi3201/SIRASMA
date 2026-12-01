@@ -9,6 +9,7 @@ interface AuthContextType {
   login: (payload: LoginPayload) => Promise<UserRole>;
   register: (payload: RegisterStudentPayload) => Promise<void>;
   logout: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -65,6 +66,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshProfile = async () => {
+    const profile = await authService.getProfile();
+    setUser(profile.data);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -74,6 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         register,
         logout,
+        refreshProfile,
       }}
     >
       {children}

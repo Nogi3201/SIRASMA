@@ -27,7 +27,7 @@ const HeroPhoto: React.FC = () => {
 };
 
 export const StudentDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
   const [rooms, setRooms] = useState<Room[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [documents, setDocuments] = useState<StudentDocument[]>([]);
@@ -50,7 +50,7 @@ export const StudentDashboard: React.FC = () => {
   const [checkOutDate, setCheckOutDate] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
-  const [profileForm, setProfileForm] = useState({ fullName: user?.studentProfile?.fullName ?? '', studyProgram: user?.studentProfile?.studyProgram ?? '', activeSemester: String(user?.studentProfile?.activeSemester ?? '') });
+  const [profileForm, setProfileForm] = useState({ fullName: user?.studentProfile?.fullName ?? '', studyProgram: user?.studentProfile?.studyProgram ?? '', activeSemester: String(user?.studentProfile?.activeSemester ?? ''), gender: user?.studentProfile?.gender ?? '' });
 
   const loadStudent = async () => {
     try {
@@ -118,6 +118,7 @@ export const StudentDashboard: React.FC = () => {
       }
     } catch (error) {
       setStudentError(error instanceof Error ? error.message : 'Gagal membuka layanan pembayaran Midtrans.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setPayingInvoiceId(null);
     }
@@ -138,7 +139,7 @@ export const StudentDashboard: React.FC = () => {
     }
   };
   const cancelReservation = async (id: string) => { const reason = window.prompt('Alasan pembatalan pengajuan:'); if (!reason?.trim()) return; try { await reservationsService.cancel(id, reason); setStudentNotice('Pengajuan dibatalkan.'); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Pembatalan gagal.'); } };
-  const updateProfile = async (event: React.FormEvent) => { event.preventDefault(); setProfileSaving(true); setStudentError(''); try { await profileService.updateStudent({ fullName: profileForm.fullName, studyProgram: profileForm.studyProgram, activeSemester: Number(profileForm.activeSemester) }); setStudentNotice('Profil berhasil diperbarui. Muat ulang halaman untuk memperbarui sapaan.'); setProfileOpen(false); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Profil gagal diperbarui.'); } finally { setProfileSaving(false); } };
+  const updateProfile = async (event: React.FormEvent) => { event.preventDefault(); setProfileSaving(true); setStudentError(''); try { await profileService.updateStudent({ fullName: profileForm.fullName, studyProgram: profileForm.studyProgram, activeSemester: Number(profileForm.activeSemester), ...(profileForm.gender ? { gender: profileForm.gender as 'MALE' | 'FEMALE' } : {}) }); await refreshProfile(); setStudentNotice('Profil berhasil diperbarui.'); setProfileOpen(false); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Profil gagal diperbarui.'); } finally { setProfileSaving(false); } };
   const toggleFavorite = (id: string) => setFavorites((prev) => { const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]; try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch { /* penyimpanan tidak tersedia */ } return next; });
   const uploadDocument = async (kind: 'KTP' | 'KTM', file?: File) => { if (!file) return; if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) || file.size > 5 * 1024 * 1024) { setStudentError('Gunakan JPG, PNG, atau PDF maksimal 5 MB.'); return; } try { const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file); }); await documentsService.upload(kind, file.name, data); setStudentNotice(`${kind} berhasil diunggah dan menunggu verifikasi.`); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Unggah dokumen gagal.'); } };
   const requestCheckout = async (assignment: Assignment) => { const reason = window.prompt('Alasan check-out (opsional):'); try { await occupancyService.requestCheckout(assignment.id, reason ?? undefined); setStudentNotice('Permintaan check-out berhasil dikirim.'); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Pengajuan check-out gagal.'); } };
@@ -475,6 +476,13 @@ export const StudentDashboard: React.FC = () => {
             <Field label="Nama lengkap"><input required minLength={3} value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className={fieldClass} /></Field>
             <Field label="Program studi"><input required value={profileForm.studyProgram} onChange={(e) => setProfileForm({ ...profileForm, studyProgram: e.target.value })} className={fieldClass} /></Field>
             <Field label="Semester aktif"><input required type="number" min="1" value={profileForm.activeSemester} onChange={(e) => setProfileForm({ ...profileForm, activeSemester: e.target.value })} className={fieldClass} /></Field>
+            <Field label="Jenis kelamin">
+              <select required value={profileForm.gender} onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })} className={fieldClass}>
+                <option value="">Pilih jenis kelamin</option>
+                <option value="MALE">Laki-laki (Asrama Putra)</option>
+                <option value="FEMALE">Perempuan (Asrama Putri)</option>
+              </select>
+            </Field>
             <div className="flex justify-end gap-3 pt-2"><Button variant="secondary" onClick={() => setProfileOpen(false)}>Batal</Button><Button type="submit" loading={profileSaving}>{profileSaving ? 'Menyimpan…' : 'Simpan profil'}</Button></div>
           </form>
         </Modal>
