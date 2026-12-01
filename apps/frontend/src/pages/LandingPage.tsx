@@ -16,9 +16,59 @@ const features = [
 ];
 const steps = [{ icon: UsersRound, title: 'Registrasi mahasiswa', detail: 'Buat akun menggunakan data kampus Anda.' }, { icon: FileText, title: 'Lengkapi profil', detail: 'Siapkan data dan dokumen yang diperlukan.' }, { icon: CalendarCheck, title: 'Ajukan reservasi', detail: 'Pilih kamar saat periode dibuka.' }, { icon: CheckCircle2, title: 'Pantau pengajuan', detail: 'Lihat perkembangan melalui dashboard.' }];
 const heroSlides = [
-  { src: '/images/ulbi/galeri-1.jpg', eyebrow: 'Sistem Reservasi Asrama · ULBI Bandung', title: 'Hunian mahasiswa, tertata sejak pengajuan pertama.', copy: 'SIRASMA membantu mahasiswa Universitas Logistik & Bisnis Internasional menyiapkan pengajuan, melengkapi data, dan memantau status dalam satu alur yang jelas.', label: 'Pengajuan yang terarah' },
-  { src: '/images/ulbi/galeri-2.jpg', eyebrow: 'Kampus Sarijadi · Kota Bandung', title: 'Kenali lingkungan kampus dan hunian dengan lebih mudah.', copy: 'Informasi gedung, kamar, dan periode reservasi hadir ketika dipublikasikan oleh pengelola asrama.', label: 'Informasi terverifikasi' },
-  { src: '/images/ulbi/galeri-4.jpg', eyebrow: 'Satu pengalaman terintegrasi', title: 'Dari pendaftaran hingga pemantauan, semua dalam satu tempat.', copy: 'Siapkan akun SIRASMA sebelum periode reservasi dibuka dan lanjutkan proses dari dashboard Anda.', label: 'Siap digunakan mahasiswa' },
+  { src: '/images/ulbi/galeri-1.jpg', eyebrow: 'Asrama Kampus ULBI · Sarijadi, Bandung', title: 'Asrama Anggrek, Raflesia & Guesthouse Gandaria.', copy: 'Hunian resmi mahasiswa Universitas Logistik & Bisnis Internasional yang dikelola oleh Be\u2019KOST-U / SARANA Unit Usaha YPBPI dalam satu sistem reservasi terintegrasi.', label: 'Pengajuan yang terarah' },
+  { src: '/images/ulbi/galeri-2.jpg', eyebrow: 'Kampus Sarijadi · Jalan Sariasih No. 54', title: 'Kapasitas jelas untuk mahasiswa putra dan putri.', copy: 'Tersedia Asrama Anggrek (54 kamar, wanita), Asrama Raflesia (14 kamar, pria), Guesthouse Gandaria (11 unit, wanita), serta Deluxe Room harian.', label: 'Informasi terverifikasi' },
+  { src: '/images/ulbi/galeri-4.jpg', eyebrow: 'Reservasi & Pembayaran Resmi YPBPI', title: 'Dari pendaftaran hingga konfirmasi pembayaran dalam satu alur.', copy: 'Durasi hunian 11 bulan (Semester 1 & 2) dengan pembayaran resmi melalui rekening BNI Yayasan Pendidikan Bhakti Pos Indonesia atau melalui sistem.', label: 'Siap digunakan mahasiswa' },
+];
+const dormitories = [
+  {
+    name: 'Asrama Anggrek',
+    audience: 'Khusus Wanita',
+    building: 'Gedung 3 Lantai',
+    capacity: '54 Kamar · 162 Orang (Lt. 2: 201–227, Lt. 3: 301–327)',
+    occupancy: '1 kamar diisi 3 orang',
+    price: 'Rp 4.400.000',
+    unit: '/ orang · 11 Bulan (Semester 1 & 2)',
+    included: 'Listrik, Air Bersih, Wi-Fi, Keamanan 24/7',
+    excluded: 'Makan & Laundry',
+    facilities: 'Kasur + Dipan 90×200 (3 set), Bantal + Selimut, Kamar Mandi Dalam, Lemari Pakaian (3 unit), Dapur Kering tiap lantai, Jemuran (opsional)',
+  },
+  {
+    name: 'Asrama Raflesia',
+    audience: 'Khusus Pria',
+    building: 'Gedung 3 Lantai',
+    capacity: '14 Kamar · 42 Orang (Lt. 2: 215–228)',
+    occupancy: '1 kamar diisi 3 orang',
+    price: 'Rp 4.400.000',
+    unit: '/ orang · 11 Bulan (Semester 1 & 2)',
+    included: 'Listrik, Air Bersih, Wi-Fi, Keamanan 24/7',
+    excluded: 'Makan & Laundry',
+    facilities: 'Kasur + Dipan 90×200 (3 set), Bantal + Selimut, Kamar Mandi Dalam, Lemari Pakaian (3 unit), Dapur Kering tiap lantai, Jemuran (opsional)',
+  },
+  {
+    name: 'Guesthouse Gandaria',
+    audience: 'Khusus Wanita',
+    building: 'Bangunan 2 Lantai',
+    capacity: '11 Unit Hunian · 44 Orang (G-1 s.d. G-4 & G-8 s.d. G-14)',
+    occupancy: '4 orang/unit (3 kamar tidur di Lt. 2)',
+    price: 'Rp 6.600.000 – Rp 9.900.000',
+    unit: '/ orang · 11 Bulan (Isi 2 org: Rp 6,6 jt · Isi 1 org: Rp 9,9 jt)',
+    included: 'Air Bersih, Wi-Fi, Keamanan 24/7',
+    excluded: 'Listrik/Token, Makan, Laundry',
+    facilities: 'Lt. 1: Ruang Tamu, Pantry, Ruang Jemuran, Toilet · Lt. 2: 3 Kamar Tidur, Lemari Pakaian, Dipan + Kasur, Ruang TV, Toilet · Parkiran, Taman, Teras',
+  },
+  {
+    name: 'Deluxe Room ULBI',
+    audience: 'Harian (Umum / Tamu)',
+    building: 'Unit Harian Kampus',
+    capacity: 'Twin Bed · 2 Orang',
+    occupancy: 'Tarif per malam',
+    price: 'Rp 300.000',
+    unit: '/ malam',
+    included: 'Wi-Fi & Keamanan 24/7',
+    excluded: '—',
+    facilities: 'Twin Bed (2 Orang), Toilet + Water Heater, Wastafel, Wi-Fi, Keamanan 24/7',
+  },
 ];
 const gallery = [
   { src: '/images/ulbi/galeri-1.jpg', caption: 'Gedung utama kampus ULBI', className: 'sm:col-span-2 sm:row-span-2' },
@@ -167,6 +217,49 @@ export const LandingPage: React.FC = () => {
             </Reveal>
           ))}
         </div>
+
+        <div className="mt-14 grid gap-5 md:grid-cols-2">
+          {dormitories.map((d, i) => (
+            <Reveal key={d.name} delay={i * 0.06}>
+              <article className="flex h-full flex-col justify-between rounded-2xl border border-line bg-white p-6 shadow-card transition hover:border-brand-200 hover:shadow-pop">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xl font-extrabold tracking-tight text-brand-700">{d.name}</h3>
+                    <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{d.audience}</span>
+                  </div>
+                  <p className="mt-1 text-xs font-semibold text-muted">{d.building} · {d.occupancy}</p>
+                  <p className="mt-3 text-sm font-semibold text-ink">{d.capacity}</p>
+                  <div className="mt-4 rounded-xl border border-accent-100 bg-accent-50 px-4 py-3">
+                    <p className="text-2xl font-extrabold tracking-tight text-ink">
+                      {d.price} <span className="text-xs font-semibold text-muted">{d.unit}</span>
+                    </p>
+                  </div>
+                  <dl className="mt-4 space-y-2 text-xs leading-5 text-muted">
+                    <div>
+                      <dt className="inline font-bold text-ink">Termasuk: </dt>
+                      <dd className="inline">{d.included}</dd>
+                    </div>
+                    {d.excluded !== '—' && (
+                      <div>
+                        <dt className="inline font-bold text-ink">Tidak termasuk: </dt>
+                        <dd className="inline">{d.excluded}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt className="inline font-bold text-ink">Fasilitas: </dt>
+                      <dd className="inline">{d.facilities}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="mt-5 border-t border-line pt-4">
+                  <Link to="/register" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:text-brand-800">
+                    Ajukan {d.name} <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
       </div></section>
 
       {/* ── FACILITIES ── */}
@@ -184,8 +277,29 @@ export const LandingPage: React.FC = () => {
 
       {/* ── ABOUT + MAP ── */}
       <section id="tentang" className="scroll-mt-24 bg-gradient-to-br from-brand-700 to-brand-900 py-16 text-white sm:py-20"><div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2 lg:px-10">
-        <Reveal><Eyebrow light>Tentang SIRASMA</Eyebrow><h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Sistem reservasi untuk pengalaman hunian kampus yang lebih jelas.</h2><p className="mt-5 max-w-xl leading-7 text-slate-200">SIRASMA mendukung pengajuan asrama mahasiswa ULBI melalui informasi, verifikasi, dan status yang tersusun dalam satu sistem.</p>
-          <div className="mt-8 flex items-start gap-4 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-500"><MapPin className="size-5" /></span><div><p className="text-sm font-bold uppercase tracking-[.12em] text-orange-200">Universitas Logistik & Bisnis Internasional</p><p className="mt-1 text-sm leading-6 text-slate-200">Jalan Sariasih No. 54, Sarijadi, Kota Bandung, Jawa Barat 40151.</p><a href={MAP_LINK} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-white underline-offset-4 hover:underline">Buka di Google Maps <ExternalLink className="size-3.5" /></a></div></div></Reveal>
+        <Reveal><Eyebrow light>Tentang SIRASMA</Eyebrow><h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">Asrama Kampus ULBI · Be&rsquo;KOST-U (SARANA YPBPI).</h2><p className="mt-5 max-w-xl leading-7 text-slate-200">SIRASMA mendukung pengajuan Asrama Anggrek, Asrama Raflesia, Guesthouse Gandaria, dan Deluxe Room ULBI dalam satu sistem terpadu.</p>
+          <div className="mt-8 space-y-3 rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur">
+            <div className="flex items-start gap-4">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-500"><MapPin className="size-5" /></span>
+              <div>
+                <p className="text-sm font-bold uppercase tracking-[.12em] text-orange-200">Universitas Logistik & Bisnis Internasional</p>
+                <p className="mt-1 text-sm leading-6 text-slate-200">Jalan Sariasih No. 54, Sarijadi, Kota Bandung, Jawa Barat 40151.</p>
+                <a href={MAP_LINK} target="_blank" rel="noreferrer" className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-bold text-white underline-offset-4 hover:underline">Buka di Google Maps <ExternalLink className="size-3.5" /></a>
+              </div>
+            </div>
+            <div className="grid gap-3 border-t border-white/15 pt-3 text-xs text-slate-200 sm:grid-cols-2">
+              <div>
+                <p className="font-bold text-white">Informasi &amp; Reservasi (Bapak Sani)</p>
+                <p className="mt-0.5">WhatsApp: 0813-1854-3775</p>
+                <a href="https://infokost.ulbi.ac.id" target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 font-semibold text-white underline-offset-2 hover:underline">https://infokost.ulbi.ac.id <ExternalLink className="size-3" /></a>
+              </div>
+              <div>
+                <p className="font-bold text-white">Pembayaran Resmi (Bank BNI)</p>
+                <p className="mt-0.5">No. Rekening: 000 271 5213</p>
+                <p>a.n. Yayasan Pendidikan Bhakti Pos Indonesia</p>
+              </div>
+            </div>
+          </div></Reveal>
         <Reveal delay={0.12} x={30}><div className="overflow-hidden rounded-3xl border border-white/20 bg-white shadow-pop"><iframe title="Peta lokasi ULBI Bandung" src={MAP_SRC} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="h-80 w-full border-0 sm:h-96" /></div></Reveal>
       </div></section>
     </main>

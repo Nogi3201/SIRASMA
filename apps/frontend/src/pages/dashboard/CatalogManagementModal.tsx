@@ -518,7 +518,7 @@ export const CatalogManagementModal: React.FC<CatalogManagementModalProps> = ({
                           required
                           value={buildingForm.name}
                           onChange={(e) => setBuildingForm({ ...buildingForm, name: e.target.value })}
-                          placeholder="Contoh: Gedung Asrama Mahasiswa Putra A"
+                          placeholder="Contoh: Asrama Anggrek / Asrama Raflesia / Guesthouse Gandaria"
                           className={fieldClass}
                         />
                       </Field>
@@ -530,9 +530,9 @@ export const CatalogManagementModal: React.FC<CatalogManagementModalProps> = ({
                           onChange={(e) => setBuildingForm({ ...buildingForm, genderPolicy: e.target.value })}
                           className={fieldClass}
                         >
-                          <option value="MALE_ONLY">Khusus Mahasiswa Putra (MALE_ONLY)</option>
-                          <option value="FEMALE_ONLY">Khusus Mahasiswi Putri (FEMALE_ONLY)</option>
-                          <option value="COED">Campuran / Bersama (COED)</option>
+                          <option value="MALE_ONLY">Khusus Pria (Asrama Raflesia)</option>
+                          <option value="FEMALE_ONLY">Khusus Wanita (Asrama Anggrek / Guesthouse Gandaria)</option>
+                          <option value="MIXED">Campuran / Harian (Deluxe Room)</option>
                         </select>
                       </Field>
                     </div>
