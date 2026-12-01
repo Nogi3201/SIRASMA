@@ -9,6 +9,7 @@ import { paymentsService, type Invoice, type PaymentSummary } from '../../servic
 import { AppShell, type ShellNavItem } from '../../layouts/AppShell.js';
 import { Alert, Button, Card, EmptyState, Field, Modal, Pagination, Spinner, StatusBadge, Td, Th, cx, fieldClass, formatDate } from '../../components/ui.js';
 import { Drawer, MetricCard, Rise, Stepper, Tabs, Toast } from '../../components/motion.js';
+import { DormExtrasPanel } from './DormExtrasPanel.js';
 
 const WAITING = ['SUBMITTED', 'PENDING_ACADEMIC_VERIFICATION', 'PENDING_DOCUMENTS'];
 const APPROVED = ['ALLOCATED', 'CONFIRMED', 'COMPLETED'];
@@ -745,6 +746,7 @@ export const StaffDashboard: React.FC = () => {
           </form>
         </Modal>
       )}
+      <DormExtrasPanel mode="STAFF" onRefreshParent={() => void loadStaff()} />
     </AppShell>
   );
 };

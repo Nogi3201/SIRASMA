@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { dashboardService, type AdminDashboardData } from '../../services/dashboard.service.js';
 import { managementService } from '../../services/management.service.js';
+import { DormExtrasPanel } from './DormExtrasPanel.js';
 import { authAdminService } from '../../services/auth-admin.service.js';
 import { paymentsService, type Invoice, type PaymentSummary } from '../../services/payments.service.js';
 import { AppShell, type ShellNavItem } from '../../layouts/AppShell.js';
@@ -821,6 +822,7 @@ export const AdminDashboard: React.FC = () => {
         catalog={catalog}
         reload={loadCatalog}
       />
+      <DormExtrasPanel mode="ADMIN" onRefreshParent={() => void loadCatalog()} />
     </AppShell>
   );
 };

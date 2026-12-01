@@ -11,6 +11,9 @@ import { ReservationsModule } from './reservations/reservations.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { OccupancyModule } from './occupancy/occupancy.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
+import { GroupsModule } from './groups/groups.module.js';
+import { WaitingListModule } from './waiting-list/waiting-list.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { validateEnvironment } from './config/environment.validation.js';
 
 @Module({
@@ -21,12 +24,15 @@ import { validateEnvironment } from './config/environment.validation.js';
       validate: validateEnvironment,
     }),
     PrismaModule,
+    NotificationsModule,
     DashboardModule,
     ManagementModule,
     ReservationsModule,
     DocumentsModule,
     OccupancyModule,
     PaymentsModule,
+    GroupsModule,
+    WaitingListModule,
     AuthModule,
     HealthModule,
   ],

@@ -12,12 +12,26 @@ import {
   invoice_status,
   payment_method,
   payment_status,
+  proof_status,
+  rate_billing_cycle,
+  refund_status,
   reservation_status,
   user_role,
 } from '@prisma/client';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import midtransClient from 'midtrans-client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ManualPaymentDto, ProcessRefundDto, RequestRefundDto, VerifyManualPaymentDto } from './dto.js';
+
+const MAX_PROOF_SIZE = 5 * 1024 * 1024;
+const PROOF_ROOT = join(process.cwd(), 'storage', 'payment-proofs');
+const proofSignatures: Record<string, { extension: string; valid: (value: Buffer) => boolean }> = {
+  'image/jpeg': { extension: 'jpg', valid: (v) => v.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) },
+  'image/png': { extension: 'png', valid: (v) => v.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) },
+  'application/pdf': { extension: 'pdf', valid: (v) => v.subarray(0, 5).toString() === '%PDF-' },
+};
 
 @Injectable()
 export class PaymentsService {
@@ -142,23 +156,36 @@ export class PaymentsService {
       return existingInvoice;
     }
 
-    // Tentukan nominal dari database room_rates
+    // Tentukan nominal dari database room_rates (tanpa harga hardcoded)
     const roomAssignment = reservation.room_assignments.find(
       (ra) => ra.status === assignment_status.RESERVED || ra.status === assignment_status.OCCUPIED,
     ) || reservation.room_assignments[0];
 
-    let nominal = 750000; // fallback standard
-    let roomDesc = 'Kamar Asrama';
-
-    if (roomAssignment?.rooms) {
-      const room = roomAssignment.rooms;
-      roomDesc = `${room.buildings.name} - Kamar ${room.room_number}`;
-      if (room.room_rates.length > 0) {
-        nominal = Number(room.room_rates[0].amount);
-      } else {
-        nominal = room.capacity === 2 ? 850000 : room.capacity === 3 ? 700000 : 600000;
-      }
+    if (!roomAssignment?.rooms) {
+      throw new BadRequestException('Reservasi belum memiliki alokasi kamar.');
     }
+
+    const room = roomAssignment.rooms;
+    const roomDesc = `${room.buildings.name} - Kamar ${room.room_number}`;
+    const activeRates = room.room_rates.filter((r) => !r.effective_until || new Date(r.effective_until) > new Date());
+    const matchedRate = reservation.occupancy_type
+      ? activeRates.find((r) => r.occupancy_type === reservation.occupancy_type) ?? activeRates[0]
+      : activeRates[0];
+
+    if (!matchedRate) {
+      throw new BadRequestException(`Tarif aktif untuk ${roomDesc} belum dikonfigurasi di database.`);
+    }
+
+    const unitAmount = Number(matchedRate.amount);
+    const quantity =
+      matchedRate.billing_cycle === rate_billing_cycle.PER_NIGHT
+        ? Math.max(1, reservation.duration_nights ?? 1)
+        : 1;
+    const nominal = unitAmount * quantity;
+    const itemDesc =
+      matchedRate.billing_cycle === rate_billing_cycle.PER_NIGHT
+        ? `Biaya Sewa Harian (${quantity} Malam): ${roomDesc}`
+        : `Biaya Sewa Asrama (${matchedRate.label || matchedRate.occupancy_type}): ${roomDesc}`;
 
     const now = new Date();
     const invoiceNumber = `INV-${now.toISOString().slice(0, 10).replace(/-/g, '')}-${reservation.id.slice(0, 4).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -180,9 +207,9 @@ export class PaymentsService {
       await tx.invoice_items.create({
         data: {
           invoice_id: invoice.id,
-          description: `Biaya Sewa Asrama: ${roomDesc}`,
-          quantity: 1,
-          unit_amount: nominal,
+          description: itemDesc,
+          quantity,
+          unit_amount: unitAmount,
           line_total: nominal,
         },
       });
@@ -247,7 +274,10 @@ export class PaymentsService {
       },
       include: {
         invoice_items: true,
-        payments: { orderBy: { created_at: 'desc' } },
+        payments: {
+          orderBy: { created_at: 'desc' },
+          include: { payment_proofs: true, receipts: true, refunds: true },
+        },
         reservations: {
           include: {
             academic_periods: true,
@@ -275,7 +305,10 @@ export class PaymentsService {
       where: { id },
       include: {
         invoice_items: true,
-        payments: { orderBy: { created_at: 'desc' } },
+        payments: {
+          orderBy: { created_at: 'desc' },
+          include: { payment_proofs: true, receipts: true, refunds: true },
+        },
         reservations: {
           include: {
             student_profiles: {
@@ -526,6 +559,8 @@ export class PaymentsService {
           },
         });
 
+        await this.ensureReceiptTx(tx, payment.id);
+
         this.logger.log(
           `[Midtrans Success] Payment ${payment.id} -> SUCCEEDED, Invoice ${payment.invoice_id} -> PAID, Reservation ${payment.invoices.reservation_id} -> CONFIRMED`,
         );
@@ -597,6 +632,15 @@ export class PaymentsService {
     if (!payment) {
       this.logger.error(`[Midtrans Webhook] Payment not found for order_id: ${order_id}`);
       throw new NotFoundException(`Pembayaran dengan order_id ${order_id} tidak ditemukan.`);
+    }
+
+    const parsedGross = Number(gross_amount);
+    const expectedAmount = Number(payment.amount);
+    if (!Number.isFinite(parsedGross) || Math.abs(parsedGross - expectedAmount) > 0.01) {
+      this.logger.warn(
+        `[Midtrans Webhook] Rejected: Amount mismatch for order_id=${order_id}. Expected=${expectedAmount}, Received=${gross_amount}`,
+      );
+      throw new BadRequestException('Nominal pembayaran Midtrans tidak sesuai dengan jumlah tagihan.');
     }
 
     return this.processPaymentStatus(payment, {
@@ -780,7 +824,10 @@ export class PaymentsService {
       where,
       include: {
         invoice_items: true,
-        payments: { orderBy: { created_at: 'desc' } },
+        payments: {
+          orderBy: { created_at: 'desc' },
+          include: { payment_proofs: true, receipts: true, refunds: true },
+        },
         reservations: {
           include: {
             student_profiles: true,
@@ -796,6 +843,328 @@ export class PaymentsService {
         },
       },
       orderBy: { created_at: 'desc' },
+    });
+  }
+
+  // ===========================================================================
+  // MANUAL TRANSFER PROOF, RECEIPTS (KWITANSI), & REFUNDS
+  // ===========================================================================
+  async submitManualPayment(userId: string, invoiceId: string, dto: ManualPaymentDto) {
+    const invoice = await this.prisma.invoices.findUnique({
+      where: { id: invoiceId },
+      include: { reservations: { include: { student_profiles: true } } },
+    });
+    if (!invoice) throw new NotFoundException('Tagihan tidak ditemukan.');
+    if (invoice.reservations.student_profiles.user_id !== userId) {
+      throw new ForbiddenException('Anda tidak berhak mengunggah bukti untuk tagihan ini.');
+    }
+    if (invoice.status === invoice_status.PAID) {
+      throw new ConflictException('Tagihan ini sudah berstatus lunas.');
+    }
+
+    const raw = dto.fileBase64.replace(/^data:[^;]+;base64,/, '');
+    let content: Buffer;
+    try {
+      content = Buffer.from(raw, 'base64');
+    } catch {
+      throw new BadRequestException('Berkas bukti transfer tidak valid.');
+    }
+    if (!content.length || content.length > MAX_PROOF_SIZE) {
+      throw new BadRequestException('Ukuran berkas harus antara 1 byte dan 5 MB.');
+    }
+    const sig = Object.values(proofSignatures).find((item) => item.valid(content));
+    if (!sig) {
+      throw new BadRequestException('Format bukti transfer harus JPG, PNG, atau PDF yang valid.');
+    }
+
+    const safeName = `${invoiceId}-${randomUUID()}.${sig.extension}`;
+    await mkdir(PROOF_ROOT, { recursive: true });
+    await writeFile(join(PROOF_ROOT, safeName), content, { flag: 'wx', mode: 0o600 });
+
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.create({
+        data: {
+          invoice_id: invoice.id,
+          method: payment_method.BANK_TRANSFER_MANUAL,
+          status: payment_status.PENDING,
+          amount: invoice.amount,
+          provider_name: 'BNI_MANUAL',
+          provider_reference: dto.providerReference?.trim() || null,
+          idempotency_key: `MANUAL-${invoice.id}-${Date.now()}`,
+        },
+      });
+
+      const proof = await tx.payment_proofs.create({
+        data: {
+          payment_id: payment.id,
+          file_path: safeName,
+          status: proof_status.PENDING,
+        },
+      });
+
+      await tx.audit_logs.create({
+        data: {
+          user_id: userId,
+          action: 'SUBMIT_MANUAL_PAYMENT',
+          entity_type: 'payment',
+          entity_id: payment.id,
+          new_values: { invoiceId, amount: Number(invoice.amount), proofId: proof.id },
+          result: 'SUCCESS',
+        },
+      });
+
+      return { payment, proof };
+    });
+  }
+
+  async verifyManualPayment(paymentId: string, actorId: string, dto: VerifyManualPaymentDto) {
+    if (dto.status === proof_status.PENDING) {
+      throw new BadRequestException('Status verifikasi harus APPROVED atau REJECTED.');
+    }
+    if (dto.status === proof_status.REJECTED && !dto.reason?.trim()) {
+      throw new BadRequestException('Alasan penolakan bukti transfer wajib diisi.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.findUnique({
+        where: { id: paymentId },
+        include: { invoices: { include: { reservations: true } }, payment_proofs: true },
+      });
+      if (!payment) throw new NotFoundException('Pembayaran tidak ditemukan.');
+      if (payment.status === payment_status.SUCCEEDED) {
+        throw new ConflictException('Pembayaran ini sudah diverifikasi lunas.');
+      }
+
+      const now = new Date();
+      await tx.payment_proofs.updateMany({
+        where: { payment_id: paymentId, status: proof_status.PENDING },
+        data: {
+          status: dto.status,
+          verified_by: actorId,
+          reviewed_at: now,
+          rejection_reason: dto.status === proof_status.REJECTED ? dto.reason!.trim() : null,
+        },
+      });
+
+      if (dto.status === proof_status.REJECTED) {
+        await tx.payments.update({
+          where: { id: paymentId },
+          data: {
+            status: payment_status.REJECTED,
+            verified_by: actorId,
+            verified_at: now,
+            failure_reason: dto.reason!.trim(),
+          },
+        });
+        return { success: true, status: payment_status.REJECTED };
+      }
+
+      await tx.payments.update({
+        where: { id: paymentId },
+        data: {
+          status: payment_status.SUCCEEDED,
+          paid_at: now,
+          verified_by: actorId,
+          verified_at: now,
+          failure_reason: null,
+        },
+      });
+
+      await tx.invoices.update({
+        where: { id: payment.invoice_id },
+        data: { status: invoice_status.PAID, paid_at: now },
+      });
+
+      const res = payment.invoices.reservations;
+      if (res.status !== reservation_status.CONFIRMED) {
+        await tx.reservations.update({
+          where: { id: res.id },
+          data: { status: reservation_status.CONFIRMED },
+        });
+        await tx.reservation_status_histories.create({
+          data: {
+            reservation_id: res.id,
+            old_status: res.status,
+            new_status: reservation_status.CONFIRMED,
+            changed_by: actorId,
+            reason: 'Pembayaran transfer manual diverifikasi oleh staf/admin.',
+          },
+        });
+      }
+
+      const receipt = await this.ensureReceiptTx(tx, paymentId);
+
+      await tx.audit_logs.create({
+        data: {
+          user_id: actorId,
+          action: 'VERIFY_MANUAL_PAYMENT',
+          entity_type: 'payment',
+          entity_id: paymentId,
+          new_values: { status: payment_status.SUCCEEDED, receiptNumber: receipt?.receipt_number },
+          result: 'SUCCESS',
+        },
+      });
+
+      return { success: true, status: payment_status.SUCCEEDED, receipt };
+    });
+  }
+
+  async getProofFile(proofId: string, userId: string, role: string) {
+    const proof = await this.prisma.payment_proofs.findUnique({
+      where: { id: proofId },
+      include: {
+        payments: {
+          include: { invoices: { include: { reservations: { include: { student_profiles: true } } } } },
+        },
+      },
+    });
+    if (!proof) throw new NotFoundException('Bukti pembayaran tidak ditemukan.');
+    if (role === user_role.USER && proof.payments.invoices.reservations.student_profiles.user_id !== userId) {
+      throw new ForbiddenException('Anda tidak dapat mengakses bukti pembayaran ini.');
+    }
+    const content = await readFile(join(PROOF_ROOT, proof.file_path)).catch(() => {
+      throw new NotFoundException('Berkas bukti pembayaran tidak ditemukan di penyimpanan.');
+    });
+    const ext = proof.file_path.split('.').pop();
+    return {
+      content,
+      contentType: ext === 'pdf' ? 'application/pdf' : ext === 'png' ? 'image/png' : 'image/jpeg',
+    };
+  }
+
+  async getReceipt(paymentId: string, userId: string, role: string) {
+    const payment = await this.prisma.payments.findUnique({
+      where: { id: paymentId },
+      include: {
+        receipts: true,
+        invoices: {
+          include: {
+            invoice_items: true,
+            reservations: {
+              include: {
+                student_profiles: { include: { users: { select: { email: true, phone_number: true } } } },
+                academic_periods: true,
+                room_assignments: { include: { rooms: { include: { buildings: true } } } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!payment) throw new NotFoundException('Pembayaran tidak ditemukan.');
+    if (role === user_role.USER && payment.invoices.reservations.student_profiles.user_id !== userId) {
+      throw new ForbiddenException('Anda tidak dapat mengakses kwitansi ini.');
+    }
+    if (payment.status !== payment_status.SUCCEEDED) {
+      throw new BadRequestException('Kwitansi hanya tersedia untuk pembayaran yang sudah lunas.');
+    }
+
+    const receipt = payment.receipts ?? (await this.ensureReceiptTx(this.prisma, payment.id));
+    return { receipt, payment };
+  }
+
+  async requestRefund(paymentId: string, userId: string, role: string, dto: RequestRefundDto) {
+    const payment = await this.prisma.payments.findUnique({
+      where: { id: paymentId },
+      include: {
+        refunds: true,
+        invoices: { include: { reservations: { include: { student_profiles: true } } } },
+      },
+    });
+    if (!payment) throw new NotFoundException('Pembayaran tidak ditemukan.');
+    if (role === user_role.USER && payment.invoices.reservations.student_profiles.user_id !== userId) {
+      throw new ForbiddenException('Anda tidak berhak mengajukan refund untuk pembayaran ini.');
+    }
+    if (payment.status !== payment_status.SUCCEEDED) {
+      throw new BadRequestException('Refund hanya dapat diajukan untuk pembayaran yang sudah berhasil.');
+    }
+    const activeRefund = payment.refunds.find(
+      (r) => r.status === refund_status.REQUESTED || r.status === refund_status.PROCESSING || r.status === refund_status.SUCCEEDED,
+    );
+    if (activeRefund) {
+      throw new ConflictException('Sudah ada pengajuan atau proses refund untuk pembayaran ini.');
+    }
+
+    const refundAmount = dto.amount ?? Number(payment.amount);
+    if (refundAmount <= 0 || refundAmount > Number(payment.amount)) {
+      throw new BadRequestException('Nominal refund tidak boleh melebihi jumlah pembayaran.');
+    }
+
+    return this.prisma.refunds.create({
+      data: {
+        payment_id: paymentId,
+        amount: refundAmount,
+        status: refund_status.REQUESTED,
+        reason: dto.reason.trim(),
+      },
+    });
+  }
+
+  async listRefunds(userId: string, role: string) {
+    const where =
+      role === user_role.USER
+        ? { payments: { invoices: { reservations: { student_profiles: { user_id: userId } } } } }
+        : undefined;
+    return this.prisma.refunds.findMany({
+      where,
+      orderBy: { requested_at: 'desc' },
+      include: {
+        payments: {
+          include: {
+            invoices: {
+              include: {
+                reservations: {
+                  include: { student_profiles: { select: { full_name: true, nim: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  async processRefund(refundId: string, actorId: string, dto: ProcessRefundDto) {
+    const refund = await this.prisma.refunds.findUnique({ where: { id: refundId } });
+    if (!refund) throw new NotFoundException('Data refund tidak ditemukan.');
+    if (refund.status === refund_status.SUCCEEDED || refund.status === refund_status.CANCELLED) {
+      throw new BadRequestException('Status refund sudah final.');
+    }
+
+    const updated = await this.prisma.refunds.update({
+      where: { id: refundId },
+      data: {
+        status: dto.status,
+        ...(dto.providerReference !== undefined && { provider_reference: dto.providerReference.trim() }),
+        ...(dto.status === refund_status.SUCCEEDED && { completed_at: new Date() }),
+      },
+    });
+
+    await this.prisma.audit_logs.create({
+      data: {
+        user_id: actorId,
+        action: 'PROCESS_REFUND',
+        entity_type: 'refund',
+        entity_id: refundId,
+        new_values: { status: dto.status, amount: Number(refund.amount) },
+        result: 'SUCCESS',
+      },
+    });
+
+    return updated;
+  }
+
+  private async ensureReceiptTx(tx: any, paymentId: string) {
+    if (!tx.receipts?.upsert) return null;
+    const receiptNumber = `KWT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${paymentId.slice(0, 6).toUpperCase()}`;
+    return tx.receipts.upsert({
+      where: { payment_id: paymentId },
+      create: {
+        payment_id: paymentId,
+        receipt_number: receiptNumber,
+        file_path: `receipts/${receiptNumber}.json`,
+      },
+      update: {},
     });
   }
 }

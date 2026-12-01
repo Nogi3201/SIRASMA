@@ -1,0 +1,1745 @@
+{
+  "info": {
+    "_postman_id": "ee6a1720-173e-423b-9f73-6e591257c0a6",
+    "name": "SIRASMA API Collection (Complete)",
+    "description": "Postman Collection lengkap untuk SIRASMA (Sistem Informasi Reservasi Asrama ULBI).\n\nTermasuk seluruh modul: Autentikasi, Profil, Reservasi, Pembayaran/Midtrans, Dokumen Mahasiswa, Hunian (Check-In/Out), Master Data Manajemen, dan Dashboard.\n\nDilengkapi dengan script otomatis untuk menyimpan token autentikasi (JWT) dan CSRF Token ke Collection Variables.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "csrf_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "adminsirasma@gmail.com",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "Sirasma@2026",
+      "type": "string"
+    },
+    {
+      "key": "staff_email",
+      "value": "staff.sirasma@example.com",
+      "type": "string"
+    },
+    {
+      "key": "staff_password",
+      "value": "Sirasma@Staff2026",
+      "type": "string"
+    },
+    {
+      "key": "student_email",
+      "value": "demo.student1@example.com",
+      "type": "string"
+    },
+    {
+      "key": "student_password",
+      "value": "DemoSirasma@2026",
+      "type": "string"
+    },
+    {
+      "key": "reservation_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "invoice_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "document_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "room_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "building_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "period_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "assignment_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00. Keamanan & CSRF",
+      "item": [
+        {
+          "name": "Get CSRF Token (Auto-set {{csrf_token}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.csrfToken) {",
+                  "    pm.collectionVariables.set(\"csrf_token\", res.data.csrfToken);",
+                  "    console.log(\"CSRF Token saved:\", res.data.csrfToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/csrf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "csrf"
+              ]
+            },
+            "description": "Mendapatkan CSRF token bertanda tangan kriptografis untuk digunakan pada mutasi request (POST/PATCH/DELETE)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. Autentikasi & Akun",
+      "item": [
+        {
+          "name": "1. Login Mahasiswa (Auto-set {{token}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.accessToken) {",
+                  "    pm.collectionVariables.set(\"token\", res.data.accessToken);",
+                  "    console.log(\"Logged in as Mahasiswa, token set!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Login Staff (Auto-set {{token}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.accessToken) {",
+                  "    pm.collectionVariables.set(\"token\", res.data.accessToken);",
+                  "    console.log(\"Logged in as Staff, token set!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staff_email}}\",\n  \"password\": \"{{staff_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Login Admin (Auto-set {{token}})",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.success && res.data && res.data.accessToken) {",
+                  "    pm.collectionVariables.set(\"token\", res.data.accessToken);",
+                  "    console.log(\"Logged in as Admin, token set!\");",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Register Mahasiswa Baru",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"714220099\",\n  \"fullName\": \"Mahasiswa Baru ULBI\",\n  \"email\": \"mhs.baru@example.com\",\n  \"password\": \"Password123!\",\n  \"confirmPassword\": \"Password123!\",\n  \"studyProgram\": \"D4 Teknik Informatika\",\n  \"admissionYear\": 2024,\n  \"activeSemester\": 1,\n  \"whatsappNumber\": \"081234567899\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Get Current User Profile (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Update Student Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phoneNumber\": \"081299988877\",\n  \"emergencyContactName\": \"Bapak Mahasiswa\",\n  \"emergencyContactPhone\": \"081299988866\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/profile/student",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "profile",
+                "student"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Change Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{student_password}}\",\n  \"newPassword\": \"DemoSirasma@2026Baru\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/change-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. Forgot Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{student_email}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/forgot-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "9. Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"RESET_TOKEN_DARI_EMAIL\",\n  \"newPassword\": \"PasswordBaru123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
+            }
+          }
+        },
+        {
+          "name": "10. Create Staff (Khusus Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Staf Lapangan Asrama\",\n  \"email\": \"staff.baru@ulbi.ac.id\",\n  \"password\": \"StaffPassword2026!\",\n  \"employeeIdentifier\": \"STF-2026-001\",\n  \"phoneNumber\": \"081277665544\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/admin/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "admin",
+                "staff"
+              ]
+            }
+          }
+        },
+        {
+          "name": "11. Get Active Sessions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "sessions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "12. Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
+            }
+          }
+        },
+        {
+          "name": "13. Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Reservasi Kamar",
+      "item": [
+        {
+          "name": "1. Daftar Reservasi Saya (Mahasiswa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reservations/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Buat Pengajuan Reservasi (Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": \"{{room_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Detail Reservasi (Milik Sendiri / Admin / Staff)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reservations/{{reservation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservation_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Batalkan Reservasi Saya (Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Membatalkan karena ada urusan keluarga.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservations/{{reservation_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservation_id}}",
+                "cancel"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Daftar Seluruh Reservasi (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reservations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Update Status Reservasi (Staff / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CONFIRMED\",\n  \"reason\": \"Berkas dan pembayaran telah terverifikasi.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/reservations/{{reservation_id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "{{reservation_id}}",
+                "status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Dokumen Persyaratan",
+      "item": [
+        {
+          "name": "1. Daftar Dokumen Saya (Mahasiswa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Upload Dokumen (Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentType\": \"IDENTITY_CARD\",\n  \"fileName\": \"ktp.png\",\n  \"fileBase64\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents/upload",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "upload"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Unduh / Lihat File Dokumen",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{document_id}}/file",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{document_id}}",
+                "file"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Daftar Seluruh Dokumen (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Review / Verifikasi Dokumen (Staff / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\",\n  \"reason\": \"Dokumen KTP valid dan terbaca jelas.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/documents/{{document_id}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "documents",
+                "{{document_id}}",
+                "review"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Pembayaran & Midtrans",
+      "item": [
+        {
+          "name": "1. Daftar Tagihan Saya (Mahasiswa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/invoices/my",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "invoices",
+                "my"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Detail Tagihan / Invoice",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/invoices/{{invoice_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "invoices",
+                "{{invoice_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Request Midtrans Snap Token (Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/invoices/{{invoice_id}}/snap-token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "invoices",
+                "{{invoice_id}}",
+                "snap-token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Sync Status Pembayaran Midtrans",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/invoices/{{invoice_id}}/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "invoices",
+                "{{invoice_id}}",
+                "sync"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Webhook Midtrans Notification (Public / Gateway)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"PAY-XXXX-XXXX\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"850000.00\",\n  \"signature_key\": \"HASH_SHA512_SIGNATURE\",\n  \"transaction_status\": \"settlement\",\n  \"payment_type\": \"bank_transfer\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payments/notification",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "notification"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Ringkasan Finansial Asrama (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/admin/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "admin",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Daftar Seluruh Transaksi (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payments/admin/list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "payments",
+                "admin",
+                "list"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Hunian (Occupancy & Check-In/Out)",
+      "item": [
+        {
+          "name": "1. Hunian Kamar Saya (Mahasiswa)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/occupancy/mine",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "occupancy",
+                "mine"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Daftar Seluruh Penghuni (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/occupancy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "occupancy"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Proses Check-In Mahasiswa (Staff / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/occupancy/{{assignment_id}}/check-in",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "occupancy",
+                "{{assignment_id}}",
+                "check-in"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Ajukan Permohonan Check-Out (Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Masa studi semester ini telah berakhir.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/occupancy/{{assignment_id}}/check-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "occupancy",
+                "{{assignment_id}}",
+                "check-out"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Review Permohonan Check-Out (Staff / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\",\n  \"notes\": \"Kamar telah diperiksa dalam kondisi bersih dan kunci dikembalikan.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/occupancy/check-out/{{assignment_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "occupancy",
+                "check-out",
+                "{{assignment_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Master Data & Manajemen",
+      "item": [
+        {
+          "name": "1. Daftar Gedung Asrama (All Authed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "buildings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Daftar Kamar Asrama (All Authed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/rooms?available=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "available",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Daftar Fasilitas (All Authed)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/facilities",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "facilities"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Daftar Staf (Khusus Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "staff"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Daftar Mahasiswa (Staff / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/students",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "students"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Daftar Periode Akademik (Khusus Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "periods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Tambah Periode Akademik (Khusus Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Semester Genap 2026/2027\",\n  \"startDate\": \"2027-02-01T00:00:00.000Z\",\n  \"endDate\": \"2027-06-30T23:59:59.000Z\",\n  \"registrationOpenAt\": \"2026-12-01T00:00:00.000Z\",\n  \"registrationCloseAt\": \"2027-01-20T23:59:59.000Z\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/management/periods",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "periods"
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. Tambah Gedung Asrama (Khusus Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gedung Asrama Cempaka\",\n  \"gender\": \"FEMALE\",\n  \"totalFloors\": 4,\n  \"description\": \"Gedung Asrama Putri ULBI\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/management/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "buildings"
+              ]
+            }
+          }
+        },
+        {
+          "name": "9. Tambah Kamar Baru (Khusus Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": \"{{building_id}}\",\n  \"roomNumber\": \"A-201\",\n  \"floor\": 2,\n  \"capacity\": 4,\n  \"roomType\": \"STANDARD\",\n  \"gender\": \"MALE\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/management/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "rooms"
+              ]
+            }
+          }
+        },
+        {
+          "name": "10. Tambah Tarif Kamar (Khusus Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "x-csrf-token",
+                "value": "{{csrf_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 850000,\n  \"effectiveFrom\": \"2026-01-01T00:00:00.000Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/management/rooms/{{room_id}}/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "rooms",
+                "{{room_id}}",
+                "rates"
+              ]
+            }
+          }
+        },
+        {
+          "name": "11. Audit Logs Sistem (Khusus Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/audit-logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "audit-logs"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Dashboard & Statistik",
+      "item": [
+        {
+          "name": "1. Dashboard Mahasiswa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/student",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "student"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2. Dashboard Staff",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "staff"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Dashboard Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard",
+                "admin"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Pengujian Error & Keamanan (Negative Testing)",
+      "item": [
+        {
+          "name": "1. Error 401 — Akses Tanpa Bearer Token (Unauthorized)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Mencoba mengakses profil pengguna tanpa header Authorization. Diharapkan menghasilkan HTTP 401 Unauthorized."
+          }
+        },
+        {
+          "name": "2. Error 401 — Login dengan Password Salah",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"PasswordSalahTotal123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Mencoba login dengan kredensial salah. Diharapkan menghasilkan HTTP 401 Unauthorized."
+          }
+        },
+        {
+          "name": "3. Error 403 — Mahasiswa Akses Endpoint Khusus Admin (RBAC)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/test/admin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "test",
+                "admin"
+              ]
+            },
+            "description": "Pastikan login sebagai Mahasiswa terlebih dahulu. Endpoint ini hanya diizinkan untuk role ADMIN. Diharapkan menghasilkan HTTP 403 Forbidden."
+          }
+        },
+        {
+          "name": "4. Error 403 — Mahasiswa Akses Kelola Staf (RBAC Management)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/management/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "staff"
+              ]
+            },
+            "description": "Pastikan login sebagai Mahasiswa. Mengakses daftar staf asrama yang dilindungi role ADMIN. Diharapkan menghasilkan HTTP 403 Forbidden."
+          }
+        },
+        {
+          "name": "5. Error 403 — Mutasi Data Tanpa Header CSRF Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gedung Uji Coba CSRF\",\n  \"gender\": \"MALE\",\n  \"totalFloors\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/management/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "management",
+                "buildings"
+              ]
+            },
+            "description": "Mencoba membuat data gedung tanpa header x-csrf-token dan Origin. Diharapkan diblokir oleh CsrfGuard dengan HTTP 403 Forbidden."
+          }
+        },
+        {
+          "name": "6. Error 400 — Format Email Tidak Valid (Validation Pipe)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bukan-format-email\",\n  \"password\": \"123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Mencoba mengirimkan format email yang salah. Diharapkan ditolak oleh ValidationPipe dengan HTTP 400 Bad Request."
+          }
+        },
+        {
+          "name": "7. Error 404 — Data Reservasi Tidak Ditemukan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/reservations/00000000-0000-0000-0000-000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reservations",
+                "00000000-0000-0000-0000-000000000000"
+              ]
+            },
+            "description": "Mencari ID reservasi UUID acak yang tidak ada di database. Diharapkan menghasilkan HTTP 404 Not Found."
+          }
+        },
+        {
+          "name": "8. Error 409 — Duplikat Registrasi Mahasiswa (Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nim\": \"714220001\",\n  \"fullName\": \"Mahasiswa Duplikat\",\n  \"email\": \"demo.student1@example.com\",\n  \"password\": \"Password123!\",\n  \"confirmPassword\": \"Password123!\",\n  \"studyProgram\": \"D4 Teknik Informatika\",\n  \"admissionYear\": 2024,\n  \"activeSemester\": 1,\n  \"whatsappNumber\": \"081234567890\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Mendaftar dengan NIM dan Email yang sudah terdaftar sebelumnya di database. Diharapkan menghasilkan HTTP 409 Conflict."
+          }
+        }
+      ]
+    }
+  ]
+}

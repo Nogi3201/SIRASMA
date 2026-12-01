@@ -12,7 +12,8 @@
     "build": "pnpm build:frontend && pnpm build:backend",
     "typecheck:frontend": "pnpm -C apps/frontend typecheck",
     "typecheck:backend": "pnpm -C apps/backend build",
-    "seed:demo": "pnpm -C apps/backend seed:demo"
+    "seed:demo": "pnpm -C apps/backend seed:demo",
+    "seed:ulbi": "pnpm -C apps/backend seed:ulbi"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

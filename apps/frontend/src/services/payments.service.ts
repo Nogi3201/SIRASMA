@@ -158,4 +158,26 @@ export const paymentsService = {
     const queryStr = q.toString() ? `?${q.toString()}` : '';
     return apiClient<Invoice[]>(`/payments/admin/list${queryStr}`);
   },
+  submitManual: (invoiceId: string, fileBase64: string, providerReference?: string) =>
+    apiClient(`/payments/invoices/${invoiceId}/manual`, {
+      method: 'POST',
+      body: JSON.stringify({ fileBase64, providerReference }),
+    }),
+  verifyManual: (paymentId: string, status: 'APPROVED' | 'REJECTED', reason?: string) =>
+    apiClient(`/payments/${paymentId}/verify`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason }),
+    }),
+  getReceipt: (paymentId: string) => apiClient<any>(`/payments/${paymentId}/receipt`),
+  requestRefund: (paymentId: string, reason: string, amount?: number) =>
+    apiClient(`/payments/${paymentId}/refund`, {
+      method: 'POST',
+      body: JSON.stringify({ reason, amount }),
+    }),
+  listRefunds: () => apiClient<any[]>('/payments/refunds'),
+  processRefund: (refundId: string, status: 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED', providerReference?: string) =>
+    apiClient(`/payments/refunds/${refundId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, providerReference }),
+    }),
 };

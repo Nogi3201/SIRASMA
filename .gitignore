@@ -10,8 +10,8 @@ out/
 
 # Environment files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Logs
 *.log
@@ -44,8 +44,16 @@ prisma/migrations/
 # Testing
 coverage/
 
-# Private user data
+# Private user data and secrets
 akun.txt
+*.pem
+*.key
+
+# Archives
+*.zip
+*.tar.gz
+*.rar
 
 # Uploaded documents and local storage
+storage/
 apps/backend/storage/

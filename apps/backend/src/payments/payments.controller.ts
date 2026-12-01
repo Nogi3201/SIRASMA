@@ -6,10 +6,13 @@ import {
   HttpStatus,
   Logger,
   Param,
+  Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { user_role } from '@prisma/client';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -17,7 +20,15 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CsrfGuard } from '../auth/guards/csrf.guard.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { CreateInvoiceDto, MidtransNotificationDto, PaymentFilterDto } from './dto.js';
+import {
+  CreateInvoiceDto,
+  ManualPaymentDto,
+  MidtransNotificationDto,
+  PaymentFilterDto,
+  ProcessRefundDto,
+  RequestRefundDto,
+  VerifyManualPaymentDto,
+} from './dto.js';
 import { PaymentsService } from './payments.service.js';
 
 @ApiTags('Payments')
@@ -128,5 +139,94 @@ export class PaymentsController {
   @Roles(user_role.ADMIN, user_role.STAFF)
   adminList(@Query() query: PaymentFilterDto) {
     return this.service.getAdminPaymentList(query);
+  }
+
+  @Post('invoices/:id/manual')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
+  @Roles(user_role.USER)
+  submitManual(
+    @Param('id') id: string,
+    @CurrentUser('sub') userId: string,
+    @Body() dto: ManualPaymentDto,
+  ) {
+    return this.service.submitManualPayment(userId, id, dto);
+  }
+
+  @Patch(':paymentId/verify')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
+  @Roles(user_role.ADMIN, user_role.STAFF)
+  verifyManual(
+    @Param('paymentId') paymentId: string,
+    @CurrentUser('sub') actorId: string,
+    @Body() dto: VerifyManualPaymentDto,
+  ) {
+    return this.service.verifyManualPayment(paymentId, actorId, dto);
+  }
+
+  @Get('proofs/:proofId/file')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
+  async proofFile(
+    @Param('proofId') proofId: string,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('role') role: string,
+    @Res() res: Response,
+  ) {
+    const file = await this.service.getProofFile(proofId, userId, role);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(file.content);
+  }
+
+  @Get(':paymentId/receipt')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
+  getReceipt(
+    @Param('paymentId') paymentId: string,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('role') role: string,
+  ) {
+    return this.service.getReceipt(paymentId, userId, role);
+  }
+
+  @Post(':paymentId/refund')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
+  @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
+  requestRefund(
+    @Param('paymentId') paymentId: string,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('role') role: string,
+    @Body() dto: RequestRefundDto,
+  ) {
+    return this.service.requestRefund(paymentId, userId, role, dto);
+  }
+
+  @Get('refunds')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(user_role.USER, user_role.STAFF, user_role.ADMIN)
+  listRefunds(@CurrentUser('sub') userId: string, @CurrentUser('role') role: string) {
+    return this.service.listRefunds(userId, role);
+  }
+
+  @Patch('refunds/:refundId')
+  @ApiBearerAuth()
+  @ApiSecurity('csrf-token')
+  @UseGuards(JwtAuthGuard, RolesGuard, CsrfGuard)
+  @Roles(user_role.ADMIN, user_role.STAFF)
+  processRefund(
+    @Param('refundId') refundId: string,
+    @CurrentUser('sub') actorId: string,
+    @Body() dto: ProcessRefundDto,
+  ) {
+    return this.service.processRefund(refundId, actorId, dto);
   }
 }

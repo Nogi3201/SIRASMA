@@ -1,7 +1,8 @@
 import { apiClient } from './api.js';
 export type Building = { id: string; name: string; gender_policy: string; description?: string | null; is_active: boolean; _count?: { rooms: number } };
 export type Facility = { id: string; name: string; description?: string | null; _count?: { room_facilities: number } };
-export type Room = { id: string; room_number: string; capacity: number; status: string; description?: string | null; buildings: { id: string; name: string }; room_facilities: { quantity: number; facilities: Facility }[]; room_rates: { amount: string; currency: string }[] };
+export type RoomRate = { id?: string; amount: string; currency: string; billing_cycle?: string; occupancy_type?: string; label?: string | null };
+export type Room = { id: string; room_number: string; floor?: number | null; room_type?: string; capacity: number; occupiedCount?: number; remainingCapacity?: number; status: string; description?: string | null; buildings: { id: string; name: string; gender_policy?: string }; room_facilities: { quantity: number; facilities: Facility }[]; room_rates: RoomRate[] };
 export type Staff = { id: string; email: string; phone_number?: string | null; is_active: boolean; created_at: string; staff_profiles?: { employee_identifier?: string | null } | null };
 export type AcademicPeriod = { id: string; name: string; start_date: string; end_date: string; registration_open_at: string; registration_close_at: string; is_active: boolean };
 export const managementService = {

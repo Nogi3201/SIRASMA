@@ -1,13 +1,16 @@
 import {
   IsEmail,
+  IsEnum,
   IsInt,
   IsNotEmpty,
+  IsOptional,
   IsString,
   Matches,
   Max,
   Min,
   MinLength,
 } from 'class-validator';
+import { student_gender } from '@prisma/client';
 
 export class RegisterStudentDto {
   @IsString()
@@ -53,5 +56,9 @@ export class RegisterStudentDto {
   @IsString()
   @IsNotEmpty()
   whatsappNumber: string;
+
+  @IsEnum(student_gender, { message: 'Jenis kelamin harus MALE atau FEMALE' })
+  @IsOptional()
+  gender?: student_gender;
 }
 

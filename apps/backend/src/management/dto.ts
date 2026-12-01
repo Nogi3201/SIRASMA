@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsBoolean, IsDateString, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
-import { gender_policy, room_status } from '@prisma/client';
+import { gender_policy, rate_billing_cycle, room_status } from '@prisma/client';
 
 export class BuildingDto {
   @IsString() @IsNotEmpty() @MaxLength(120) name!: string;
@@ -11,6 +11,8 @@ export class BuildingDto {
 export class RoomDto {
   @IsUUID() buildingId!: string;
   @IsString() @IsNotEmpty() @MaxLength(40) roomNumber!: string;
+  @Type(() => Number) @IsInt() @Min(1) @IsOptional() floor?: number;
+  @IsString() @IsOptional() @MaxLength(40) roomType?: string;
   @Type(() => Number) @IsInt() @Min(1) capacity!: number;
   @IsEnum(room_status) @IsOptional() status?: room_status;
   @IsString() @IsOptional() description?: string;
@@ -20,6 +22,9 @@ export class RoomFacilityDto { @IsUUID() facilityId!: string; @Type(() => Number
 export class RoomRateDto {
   @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) amount!: number;
   @IsString() @IsOptional() @MaxLength(3) currency?: string;
+  @IsEnum(rate_billing_cycle) @IsOptional() billingCycle?: rate_billing_cycle;
+  @IsString() @IsOptional() @MaxLength(40) occupancyType?: string;
+  @IsString() @IsOptional() @MaxLength(120) label?: string;
   @IsDateString() effectiveFrom!: string;
   @IsDateString() @IsOptional() effectiveUntil?: string;
 }

@@ -7,6 +7,7 @@ export interface StudentProfile {
   studyProgram: string;
   admissionYear: number;
   activeSemester: number;
+  gender?: 'MALE' | 'FEMALE' | null;
   academicStatus: string;
 }
 
@@ -45,6 +46,7 @@ export interface RegisterStudentPayload {
   admissionYear: number;
   activeSemester: number;
   whatsappNumber: string;
+  gender?: 'MALE' | 'FEMALE';
 }
 
 export interface LoginPayload {

@@ -107,6 +107,7 @@ export class AuthService {
             study_program: dto.studyProgram.trim(),
             admission_year: dto.admissionYear,
             active_semester: dto.activeSemester,
+            gender: dto.gender ?? null,
             academic_status: academic_status.UNKNOWN,
           },
         });
@@ -650,9 +651,10 @@ export class AuthService {
         ...(dto.fullName !== undefined && { full_name: dto.fullName.trim() }),
         ...(dto.studyProgram !== undefined && { study_program: dto.studyProgram.trim() }),
         ...(dto.activeSemester !== undefined && { active_semester: dto.activeSemester }),
+        ...(dto.gender !== undefined && { gender: dto.gender }),
       },
     });
-    return { success: true, data: { id: updated.id, nim: updated.nim, fullName: updated.full_name, studyProgram: updated.study_program, activeSemester: updated.active_semester, academicStatus: updated.academic_status } };
+    return { success: true, data: { id: updated.id, nim: updated.nim, fullName: updated.full_name, studyProgram: updated.study_program, activeSemester: updated.active_semester, gender: updated.gender, academicStatus: updated.academic_status } };
   }
 
   async getUserSessions(userId: string) {
@@ -752,6 +754,7 @@ export class AuthService {
             studyProgram: user.student_profiles.study_program,
             admissionYear: user.student_profiles.admission_year,
             activeSemester: user.student_profiles.active_semester,
+            gender: user.student_profiles.gender,
             academicStatus: user.student_profiles.academic_status,
           }
         : null,

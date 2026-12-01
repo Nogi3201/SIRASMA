@@ -320,5 +320,60 @@ describe('PaymentsService Unit Tests', () => {
         'Tagihan untuk reservasi ini sudah lunas.',
       );
     });
+
+    it('harus menolak pembuatan invoice jika kamar belum memiliki tarif aktif di database (tanpa harga hardcoded)', async () => {
+      const userId = 'user-1';
+      const reservationId = 'res-no-rate';
+
+      mockPrisma.student_profiles.findUnique.mockResolvedValue({ id: 'std-1', user_id: userId });
+      mockPrisma.reservations.findUnique.mockResolvedValue({
+        id: reservationId,
+        student_id: 'std-1',
+        status: reservation_status.ALLOCATED,
+        room_assignments: [
+          {
+            status: 'RESERVED',
+            rooms: {
+              room_number: '201',
+              capacity: 3,
+              buildings: { name: 'Asrama Anggrek' },
+              room_rates: [],
+            },
+          },
+        ],
+      });
+      mockPrisma.invoices.findFirst.mockResolvedValue(null);
+
+      await expect(service.createInvoice(userId, reservationId)).rejects.toThrow(
+        'Tarif aktif untuk Asrama Anggrek - Kamar 201 belum dikonfigurasi di database.',
+      );
+    });
+
+    it('harus menolak webhook Midtrans jika gross_amount tidak sesuai dengan nominal tagihan', async () => {
+      process.env.MIDTRANS_SERVER_KEY = 'SB-Mid-server-TESTKEY123';
+      const orderId = 'PAY-UUID-MISMATCH';
+      const statusCode = '200';
+      const grossAmount = '10000.00';
+      const signatureKey = createHash('sha512')
+        .update(`${orderId}${statusCode}${grossAmount}SB-Mid-server-TESTKEY123`)
+        .digest('hex');
+
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: orderId,
+        amount: 4400000,
+        status: payment_status.PENDING,
+        invoices: { id: 'inv-1', reservation_id: 'res-1', reservations: { id: 'res-1' } },
+      });
+
+      await expect(
+        service.handleNotification({
+          order_id: orderId,
+          status_code: statusCode,
+          gross_amount: grossAmount,
+          signature_key: signatureKey,
+          transaction_status: 'settlement',
+        }),
+      ).rejects.toThrow('Nominal pembayaran Midtrans tidak sesuai dengan jumlah tagihan.');
+    });
   });
 });

@@ -11,6 +11,7 @@ import { paymentsService, type Invoice, loadSnapScript } from '../../services/pa
 import { AppShell, type ShellNavItem } from '../../layouts/AppShell.js';
 import { Alert, Button, Card, EmptyState, Field, Modal, SectionHeader, StatusBadge, cx, fieldClass } from '../../components/ui.js';
 import { MetricCard, Rise, Stepper, Tabs, Toast } from '../../components/motion.js';
+import { DormExtrasPanel } from './DormExtrasPanel.js';
 
 const PROCESSING = ['SUBMITTED', 'PENDING_ACADEMIC_VERIFICATION', 'PENDING_DOCUMENTS', 'PENDING_PAYMENT'];
 const APPROVED = ['ALLOCATED', 'CONFIRMED', 'COMPLETED'];
@@ -44,6 +45,9 @@ export const StudentDashboard: React.FC = () => {
   const [favorites, setFavorites] = useState<string[]>(readFavorites);
   const [detail, setDetail] = useState<Room | null>(null);
   const [detailTab, setDetailTab] = useState('ringkasan');
+  const [selectedOccupancyType, setSelectedOccupancyType] = useState('');
+  const [checkInDate, setCheckInDate] = useState('');
+  const [checkOutDate, setCheckOutDate] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileForm, setProfileForm] = useState({ fullName: user?.studentProfile?.fullName ?? '', studyProgram: user?.studentProfile?.studyProgram ?? '', activeSemester: String(user?.studentProfile?.activeSemester ?? '') });
@@ -133,7 +137,6 @@ export const StudentDashboard: React.FC = () => {
       setGeneratingInvoiceFor(null);
     }
   };
-  const reserve = async (roomId: string) => { setSubmittingRoom(roomId); setStudentError(''); try { await reservationsService.create(roomId); setDetail(null); setStudentNotice('Pengajuan reservasi berhasil dikirim.'); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Pengajuan gagal dibuat.'); setDetail(null); } finally { setSubmittingRoom(null); } };
   const cancelReservation = async (id: string) => { const reason = window.prompt('Alasan pembatalan pengajuan:'); if (!reason?.trim()) return; try { await reservationsService.cancel(id, reason); setStudentNotice('Pengajuan dibatalkan.'); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Pembatalan gagal.'); } };
   const updateProfile = async (event: React.FormEvent) => { event.preventDefault(); setProfileSaving(true); setStudentError(''); try { await profileService.updateStudent({ fullName: profileForm.fullName, studyProgram: profileForm.studyProgram, activeSemester: Number(profileForm.activeSemester) }); setStudentNotice('Profil berhasil diperbarui. Muat ulang halaman untuk memperbarui sapaan.'); setProfileOpen(false); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Profil gagal diperbarui.'); } finally { setProfileSaving(false); } };
   const toggleFavorite = (id: string) => setFavorites((prev) => { const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]; try { localStorage.setItem(FAV_KEY, JSON.stringify(next)); } catch { /* penyimpanan tidak tersedia */ } return next; });
@@ -153,7 +156,37 @@ export const StudentDashboard: React.FC = () => {
   const latest = [...reservations].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
   const roomOf = (r: Reservation) => r.room_assignments?.[0] ? `${r.room_assignments[0].rooms.buildings.name} · Kamar ${r.room_assignments[0].rooms.room_number}` : r.academic_periods?.name ?? 'Reservasi';
   const buildingTabs = [{ id: 'ALL', label: 'Semua asrama', count: rooms.length }, ...buildings.map((b) => ({ id: b, label: b, count: rooms.filter((r) => r.buildings.name === b).length }))];
-  const openDetail = (room: Room) => { setDetailTab('ringkasan'); setDetail(room); };
+  const openDetail = (room: Room) => {
+    setDetailTab('ringkasan');
+    setSelectedOccupancyType(room.room_rates[0]?.occupancy_type ?? '');
+    setCheckInDate('');
+    setCheckOutDate('');
+    setDetail(room);
+  };
+
+  const reserveRoom = async (room: Room, fromModal = false) => {
+    const isPerNight = room.room_rates.some((r) => r.billing_cycle === 'PER_NIGHT');
+    if (!fromModal && (room.room_rates.length > 1 || isPerNight)) {
+      openDetail(room);
+      return;
+    }
+    setSubmittingRoom(room.id);
+    setStudentError('');
+    try {
+      await reservationsService.create({
+        roomId: room.id,
+        occupancyType: selectedOccupancyType || room.room_rates[0]?.occupancy_type,
+        ...(isPerNight ? { checkInDate, checkOutDate } : {}),
+      });
+      setDetail(null);
+      setStudentNotice('Pengajuan reservasi berhasil dikirim.');
+      await loadStudent();
+    } catch (error) {
+      setStudentError(error instanceof Error ? error.message : 'Pengajuan reservasi gagal.');
+    } finally {
+      setSubmittingRoom(null);
+    }
+  };
 
   const pendingInvoices = invoices.filter((i) => i.status === 'ISSUED');
 
@@ -390,9 +423,9 @@ export const StudentDashboard: React.FC = () => {
                     <div className="p-5">
                       <p className="text-xs font-semibold uppercase tracking-wide text-accent-500">{room.buildings.name}</p>
                       <h3 className="mt-1 text-lg font-bold text-ink">Kamar {room.room_number}</h3>
-                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Users className="size-4" />Kapasitas {room.capacity} orang</p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted"><Users className="size-4" />{room.occupiedCount ?? 0}/{room.capacity} terisi{room.floor ? ` · Lt. ${room.floor}` : ''}</p>
                       {room.room_facilities.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{room.room_facilities.slice(0, 3).map((f) => <span key={f.facilities.id} className="rounded-full bg-canvas px-2.5 py-1 text-xs font-medium text-muted">{f.facilities.name}</span>)}{room.room_facilities.length > 3 && <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">+{room.room_facilities.length - 3}</span>}</div>}
-                      <div className="mt-5 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => openDetail(room)}>Detail</Button><Button variant="accent" disabled={submittingRoom !== null} loading={submittingRoom === room.id} onClick={() => void reserve(room.id)}>Ajukan</Button></div>
+                      <div className="mt-5 grid grid-cols-2 gap-2"><Button variant="secondary" onClick={() => openDetail(room)}>Detail</Button><Button variant="accent" disabled={submittingRoom !== null} loading={submittingRoom === room.id} onClick={() => void reserveRoom(room)}>Ajukan</Button></div>
                     </div>
                   </Card>
                 </motion.div>
@@ -405,9 +438,26 @@ export const StudentDashboard: React.FC = () => {
       {detail && (
         <Modal title={`${detail.buildings.name} · Kamar ${detail.room_number}`} description={`Kapasitas ${detail.capacity} orang`} onClose={() => setDetail(null)} size="lg" labelledBy="room-detail-title">
           <div className="relative grid h-44 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-brand-700 to-brand-900"><BedDouble className="size-14 text-white/80" /><span className="absolute -bottom-10 -right-10 size-36 rounded-full bg-accent-500/40" /><span className="absolute left-4 top-4"><StatusBadge status={detail.status} /></span></div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent-100 bg-accent-50 p-4">
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-accent-600">Biaya</p><p className="text-2xl font-extrabold text-ink">{money(detail.room_rates[0]) ?? 'Belum ditetapkan'}</p></div>
-            <Button variant="accent" disabled={submittingRoom !== null} loading={submittingRoom === detail.id} onClick={() => void reserve(detail.id)}>Ajukan reservasi</Button>
+          <div className="mt-4 space-y-3 rounded-2xl border border-accent-100 bg-accent-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-xs font-semibold uppercase tracking-wide text-accent-600">Biaya</p><p className="text-2xl font-extrabold text-ink">{money(detail.room_rates.find((r) => r.occupancy_type === selectedOccupancyType) ?? detail.room_rates[0]) ?? 'Belum ditetapkan'}</p></div>
+              <Button variant="accent" disabled={submittingRoom !== null} loading={submittingRoom === detail.id} onClick={() => void reserveRoom(detail, true)}>Ajukan reservasi</Button>
+            </div>
+            {detail.room_rates.length > 1 && (
+              <select value={selectedOccupancyType} onChange={(e) => setSelectedOccupancyType(e.target.value)} className={fieldClass}>
+                {detail.room_rates.map((r, idx) => (
+                  <option key={idx} value={r.occupancy_type || ''}>
+                    {r.label || r.occupancy_type} — {money(r)}
+                  </option>
+                ))}
+              </select>
+            )}
+            {detail.room_rates.some((r) => r.billing_cycle === 'PER_NIGHT') && (
+              <div className="grid grid-cols-2 gap-2">
+                <Field label="Check-in"><input type="date" value={checkInDate} onChange={(e) => setCheckInDate(e.target.value)} className={fieldClass} /></Field>
+                <Field label="Check-out"><input type="date" value={checkOutDate} onChange={(e) => setCheckOutDate(e.target.value)} className={fieldClass} /></Field>
+              </div>
+            )}
           </div>
           <Tabs id="detail" className="mt-5" items={[{ id: 'ringkasan', label: 'Ringkasan' }, { id: 'fasilitas', label: 'Fasilitas', count: detail.room_facilities.length }, { id: 'biaya', label: 'Biaya', count: detail.room_rates.length }]} value={detailTab} onChange={setDetailTab} />
           <motion.div key={detailTab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-4 min-h-24">
@@ -429,6 +479,7 @@ export const StudentDashboard: React.FC = () => {
           </form>
         </Modal>
       )}
+      <DormExtrasPanel mode="USER" onRefreshParent={() => void loadStudent()} />
     </AppShell>
   );
 };

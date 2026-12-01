@@ -1,4 +1,6 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import { proof_status, refund_status } from '@prisma/client';
 
 export class CreateInvoiceDto {
   @IsUUID()
@@ -62,4 +64,48 @@ export class PaymentFilterDto {
   @IsString()
   @IsOptional()
   search?: string;
+}
+
+export class ManualPaymentDto {
+  @IsString()
+  @IsNotEmpty()
+  fileBase64!: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(180)
+  providerReference?: string;
+}
+
+export class VerifyManualPaymentDto {
+  @IsEnum(proof_status)
+  status!: proof_status;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class RequestRefundDto {
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(1)
+  @IsOptional()
+  amount?: number;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason!: string;
+}
+
+export class ProcessRefundDto {
+  @IsEnum(refund_status)
+  status!: refund_status;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(180)
+  providerReference?: string;
 }

@@ -68,5 +68,22 @@ export const authService = {
       requiresAuth: false,
     });
   },
+
+  async changePassword(currentPassword: string, newPassword: string, confirmNewPassword: string) {
+    return apiClient<{ success: boolean; message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }),
+    });
+  },
+
+  async getSessions() {
+    return apiClient<{ success: boolean; data: any[] }>('/auth/sessions');
+  },
+
+  async revokeSession(sessionId: string) {
+    return apiClient<{ success: boolean; message?: string }>(`/auth/sessions/${sessionId}`, {
+      method: 'DELETE',
+    });
+  },
 };
 

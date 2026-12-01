@@ -18,6 +18,7 @@ export const RegisterPage: React.FC = () => {
     admissionYear: new Date().getFullYear(),
     activeSemester: 1,
     whatsappNumber: '+62',
+    gender: 'FEMALE' as 'MALE' | 'FEMALE',
   });
 
   const [error, setError] = useState<string | null>(null);
@@ -211,6 +212,21 @@ export const RegisterPage: React.FC = () => {
           helperText="Format internasional (+62...)"
           required
         />
+
+        <div>
+          <label className="block text-sm font-semibold text-ink mb-1.5">
+            Jenis Kelamin (Penentuan Asrama)
+          </label>
+          <select
+            name="gender"
+            value={form.gender}
+            onChange={handleChange}
+            className="block w-full rounded-xl border border-slate-300 text-sm px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-100 focus:border-brand-700 bg-white"
+          >
+            <option value="FEMALE">Perempuan (Asrama Anggrek / Guesthouse Gandaria)</option>
+            <option value="MALE">Laki-laki (Asrama Raflesia)</option>
+          </select>
+        </div>
 
         <div className="pt-2">
           <div className="flex items-center text-xs text-slate-500 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
