@@ -144,19 +144,36 @@ export const StudentDashboard: React.FC = () => {
   const uploadDocument = async (kind: 'KTP' | 'KTM', file?: File) => { if (!file) return; if (!['image/jpeg', 'image/png', 'application/pdf'].includes(file.type) || file.size > 5 * 1024 * 1024) { setStudentError('Gunakan JPG, PNG, atau PDF maksimal 5 MB.'); return; } try { const data = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = reject; reader.readAsDataURL(file); }); await documentsService.upload(kind, file.name, data); setStudentNotice(`${kind} berhasil diunggah dan menunggu verifikasi.`); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Unggah dokumen gagal.'); } };
   const requestCheckout = async (assignment: Assignment) => { const reason = window.prompt('Alasan check-out (opsional):'); try { await occupancyService.requestCheckout(assignment.id, reason ?? undefined); setStudentNotice('Permintaan check-out berhasil dikirim.'); await loadStudent(); } catch (error) { setStudentError(error instanceof Error ? error.message : 'Pengajuan check-out gagal.'); } };
 
-  const buildings = [...new Set(rooms.map((room) => room.buildings.name))];
+  const studentGender = user?.studentProfile?.gender;
+  const genderRooms = useMemo(() => {
+    if (!studentGender) return rooms;
+    return rooms.filter((room) => {
+      const policy = room.buildings.gender_policy;
+      if (policy === 'MALE_ONLY') return studentGender === 'MALE';
+      if (policy === 'FEMALE_ONLY') return studentGender === 'FEMALE';
+      return true;
+    });
+  }, [rooms, studentGender]);
+
+  const buildings = [...new Set(genderRooms.map((room) => room.buildings.name))];
+  useEffect(() => {
+    if (catalogBuilding !== 'ALL' && !buildings.includes(catalogBuilding)) {
+      setCatalogBuilding('ALL');
+    }
+  }, [catalogBuilding, buildings]);
+
   const filteredRooms = useMemo(() => {
-    const list = rooms.filter((room) => (catalogBuilding === 'ALL' || room.buildings.name === catalogBuilding) && (!onlyFav || favorites.includes(room.id)) && `${room.buildings.name} ${room.room_number} ${room.description ?? ''} ${room.room_facilities.map((f) => f.facilities.name).join(' ')}`.toLowerCase().includes(catalogSearch.toLowerCase()));
+    const list = genderRooms.filter((room) => (catalogBuilding === 'ALL' || room.buildings.name === catalogBuilding) && (!onlyFav || favorites.includes(room.id)) && `${room.buildings.name} ${room.room_number} ${room.description ?? ''} ${room.room_facilities.map((f) => f.facilities.name).join(' ')}`.toLowerCase().includes(catalogSearch.toLowerCase()));
     const rate = (r: Room) => Number(r.room_rates[0]?.amount ?? Number.MAX_SAFE_INTEGER);
     if (sortBy === 'price-asc') return [...list].sort((a, b) => rate(a) - rate(b));
     if (sortBy === 'price-desc') return [...list].sort((a, b) => (b.room_rates[0] ? rate(b) : -1) - (a.room_rates[0] ? rate(a) : -1));
     if (sortBy === 'capacity') return [...list].sort((a, b) => b.capacity - a.capacity);
     return list;
-  }, [rooms, catalogBuilding, catalogSearch, sortBy, onlyFav, favorites]);
+  }, [genderRooms, catalogBuilding, catalogSearch, sortBy, onlyFav, favorites]);
   const stats = { total: reservations.length, processing: reservations.filter((i) => PROCESSING.includes(i.status)).length, approved: reservations.filter((i) => APPROVED.includes(i.status)).length };
   const latest = [...reservations].sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
   const roomOf = (r: Reservation) => r.room_assignments?.[0] ? `${r.room_assignments[0].rooms.buildings.name} · Kamar ${r.room_assignments[0].rooms.room_number}` : r.academic_periods?.name ?? 'Reservasi';
-  const buildingTabs = [{ id: 'ALL', label: 'Semua asrama', count: rooms.length }, ...buildings.map((b) => ({ id: b, label: b, count: rooms.filter((r) => r.buildings.name === b).length }))];
+  const buildingTabs = [{ id: 'ALL', label: 'Semua asrama', count: genderRooms.length }, ...buildings.map((b) => ({ id: b, label: b, count: genderRooms.filter((r) => r.buildings.name === b).length }))];
   const openDetail = (room: Room) => {
     setDetailTab('ringkasan');
     setSelectedOccupancyType(room.room_rates[0]?.occupancy_type ?? '');
@@ -405,7 +422,7 @@ export const StudentDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-60 flex-1 sm:max-w-sm"><Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" /><input aria-label="Cari kamar" value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} placeholder="Cari asrama, kamar, fasilitas" className={cx(fieldClass, 'pl-10')} /></div>
             <select aria-label="Urutkan kamar" value={sortBy} onChange={(e) => setSortBy(e.target.value)} className={cx(fieldClass, '!w-auto font-semibold')}><option value="default">Urutan bawaan</option><option value="price-asc">Harga terendah</option><option value="price-desc">Harga tertinggi</option><option value="capacity">Kapasitas terbesar</option></select>
-            <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)} className={cx('inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition', onlyFav ? 'border-accent-500 bg-accent-50 text-accent-600' : 'border-line bg-white text-muted hover:text-ink')}><Heart className={cx('size-4', onlyFav && 'fill-current')} />Favorit ({favorites.filter((id) => rooms.some((r) => r.id === id)).length})</button>
+            <button type="button" aria-pressed={onlyFav} onClick={() => setOnlyFav((v) => !v)} className={cx('inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition', onlyFav ? 'border-accent-500 bg-accent-50 text-accent-600' : 'border-line bg-white text-muted hover:text-ink')}><Heart className={cx('size-4', onlyFav && 'fill-current')} />Favorit ({favorites.filter((id) => genderRooms.some((r) => r.id === id)).length})</button>
           </div>
         </div></Rise>
         {filteredRooms.length === 0 ? <Card><EmptyState icon={BedDouble} title="Tidak ada kamar ditemukan" description="Periode belum dibuka atau tidak ada kamar yang cocok dengan pencarian." /></Card> : (

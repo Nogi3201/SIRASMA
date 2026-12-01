@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
-import { getAllowedOrigins } from './config/security.config.js';
+import { getAllowedOrigins, isSwaggerEnabled, isSwaggerOrigin } from './config/security.config.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -21,7 +21,11 @@ async function bootstrap() {
   // Enable CORS with credentials
   app.enableCors({
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) => {
-      if (!origin || getAllowedOrigins(configService).includes(origin)) {
+      if (
+        !origin ||
+        getAllowedOrigins(configService).includes(origin) ||
+        isSwaggerOrigin(origin, configService)
+      ) {
         callback(null, true);
         return;
       }
@@ -44,11 +48,9 @@ async function bootstrap() {
 
   const port = process.env.BACKEND_PORT ?? 3000;
 
-  const isSwaggerEnabled =
-    configService.get<string>('NODE_ENV') !== 'production' ||
-    configService.get<string>('ENABLE_SWAGGER') === 'true';
+  const swaggerEnabled = isSwaggerEnabled(configService);
 
-  if (isSwaggerEnabled) {
+  if (swaggerEnabled) {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('SIRASMA API')
       .setDescription(
@@ -88,7 +90,7 @@ async function bootstrap() {
   await app.listen(port);
 
   console.log(`Backend running on http://localhost:${port}/api`);
-  if (isSwaggerEnabled) {
+  if (swaggerEnabled) {
     console.log(`Swagger UI running on http://localhost:${port}/api/docs`);
   }
 }

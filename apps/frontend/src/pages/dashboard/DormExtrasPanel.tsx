@@ -139,8 +139,17 @@ export const DormExtrasPanel: React.FC<DormExtrasPanelProps> = ({ mode, onRefres
     }, 'Password berhasil diubah. Silakan login ulang jika sesi diakhiri.');
   };
 
-  const buildings = Array.from(new Map(rooms.map((r) => [r.buildings.id, r.buildings])).values());
-  const availableRooms = rooms.filter((r) => r.status === 'AVAILABLE');
+  const studentGender = mode === 'USER' ? user?.studentProfile?.gender : undefined;
+  const genderRooms = studentGender
+    ? rooms.filter((r) => {
+        const policy = r.buildings.gender_policy;
+        if (policy === 'MALE_ONLY') return studentGender === 'MALE';
+        if (policy === 'FEMALE_ONLY') return studentGender === 'FEMALE';
+        return true;
+      })
+    : rooms;
+  const buildings = Array.from(new Map(genderRooms.map((r) => [r.buildings.id, r.buildings])).values());
+  const availableRooms = genderRooms.filter((r) => r.status === 'AVAILABLE');
   const activeReservations = reservations.filter((r) => !['CANCELLED', 'EXPIRED', 'COMPLETED'].includes(r.status));
   const pendingManualPayments = invoices.flatMap((inv) =>
     (inv.payments ?? [])

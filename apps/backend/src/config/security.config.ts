@@ -17,6 +17,22 @@ export function isAllowedOrigin(origin: string | undefined, configService: Confi
   return Boolean(origin && getAllowedOrigins(configService).includes(origin));
 }
 
+export function isSwaggerEnabled(configService: ConfigService): boolean {
+  return (
+    configService.get<string>('NODE_ENV') !== 'production' ||
+    configService.get<string>('ENABLE_SWAGGER') === 'true'
+  );
+}
+
+export function isSwaggerOrigin(origin: string | undefined, configService: ConfigService): boolean {
+  if (!origin || !isSwaggerEnabled(configService)) {
+    return false;
+  }
+
+  const port = configService.get<string>('BACKEND_PORT') ?? process.env.BACKEND_PORT ?? '3000';
+  return [`http://localhost:${port}`, `http://127.0.0.1:${port}`].includes(origin);
+}
+
 export function getRefreshCookieOptions(configService: ConfigService) {
   const environment = configService.get<string>('NODE_ENV', 'development');
   const configuredSameSite = configService.get<string>('AUTH_COOKIE_SAME_SITE', 'lax').toLowerCase();
